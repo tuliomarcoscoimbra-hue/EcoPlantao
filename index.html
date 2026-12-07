@@ -1,781 +1,107 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>EcoPlantão</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
-<style>
-/* Direção: azul-céu claro e calmo, cartões brancos, um passo por tela.
-   Detalhe do assunto: linha de eletrocardiograma no cabeçalho e no cartão de valor. */
-:root {
-  --paper: #F4FAFE;
-  --sky: #D9EEFB;
-  --card: #FFFFFF;
-  --ink: #15354F;
-  --muted: #5C7B93;
-  --line: #DDEBF5;
-  --accent: #2278C4;
-  --accent-ink: #FFFFFF;
-  --accent-soft: #E4F2FC;
-  --ok: #1B7F52;
-  --ok-soft: #DDF4E8;
-  --warn: #8F5400;
-  --warn-soft: #FFF1D3;
-  --bad: #B3261E;
-  --bad-soft: #FCE6E4;
-  --shadow: 0 1px 2px rgba(21, 53, 79, .05), 0 8px 24px rgba(34, 120, 196, .07);
-  --font: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-num: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  color-scheme: light only;
-}
-* { box-sizing: border-box; }
-[hidden] { display: none !important; }
-html, body { margin: 0; min-height: 100%; background: var(--paper); color: var(--ink); font-family: var(--font); font-size: 17px; line-height: 1.45; -webkit-text-size-adjust: 100%; }
-body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
-h1, h2, h3, p { margin: 0; }
-h2 { text-wrap: balance; }
-button, input, select, textarea { font: inherit; color: inherit; }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-
-/* cabeçalho */
-.top { position: relative; background: linear-gradient(180deg, var(--sky) 0%, var(--paper) 100%); padding: calc(18px + env(safe-area-inset-top)) 20px 22px; overflow: hidden; }
-.brand { display: flex; align-items: center; gap: 12px; max-width: 560px; margin: 0 auto; }
-.logo { width: 44px; height: 44px; border-radius: 14px; background: var(--accent); display: grid; place-items: center; flex: none; box-shadow: var(--shadow); }
-.brand h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.1; }
-.brand p { font-size: 14px; color: var(--muted); }
-.beta { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--accent); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
-.ecg { position: absolute; right: -10px; bottom: 2px; width: 220px; height: 34px; opacity: .55; pointer-events: none; }
-
-main { max-width: 560px; margin: 0 auto; padding: 4px 16px 16px; display: flex; flex-direction: column; gap: 16px; }
-.tab { display: flex; flex-direction: column; gap: 16px; }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 16px; box-shadow: var(--shadow); }
-.card h2 { font-size: 21px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; }
-.lead { color: var(--muted); font-size: 15px; margin-top: -8px; }
-
-/* boas-vindas */
-.welcome { gap: 20px; padding: 28px 22px 24px; background: linear-gradient(180deg, var(--accent-soft) 0%, var(--card) 55%); }
-.welcome .hero { width: 72px; height: 72px; border-radius: 22px; background: var(--accent); display: grid; place-items: center; box-shadow: 0 10px 24px rgba(34, 120, 196, .28); }
-.welcome h2 { font-size: 28px; line-height: 1.12; }
-.welcome .lead { font-size: 17px; margin-top: 0; }
-.how { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; }
-.how li { display: grid; grid-template-columns: 40px 1fr; gap: 14px; align-items: center; padding: 14px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
-.how .num { width: 40px; height: 40px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; display: grid; place-items: center; font-size: 18px; }
-.how b { display: block; font-size: 17px; }
-.how span.d { font-size: 15px; color: var(--muted); }
-.fine { font-size: 14px; color: var(--muted); text-align: center; }
-.helpbtn { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--accent); font-weight: 700; cursor: pointer; flex: none; }
-/* passos */
-.stepper { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.stepper .st { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
-.stepper .bar { height: 6px; border-radius: 99px; background: var(--line); }
-.stepper .st.done .bar, .stepper .st.now .bar { background: var(--accent); }
-.stepper .st.now { color: var(--accent); }
-.stepper .st.done { color: var(--ink); }
-
-/* campos */
-.field { display: flex; flex-direction: column; gap: 6px; }
-.field > label { font-size: 15px; font-weight: 600; }
-.field .hint { font-size: 14px; color: var(--muted); }
-.field .err { font-size: 14px; color: var(--bad); font-weight: 500; }
-.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-@media (max-width: 380px) { .row2 { grid-template-columns: 1fr; } }
-input[type=text], input[type=date], input[type=number], select, textarea {
-  width: 100%; min-height: 52px; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--paper); }
-input:focus, select:focus, textarea:focus { border-color: var(--accent); background: var(--card); }
-input.bad, select.bad { border-color: var(--bad); }
-
-/* botões */
-.btn { min-height: 54px; padding: 0 20px; border-radius: 16px; border: 1.5px solid var(--line); background: var(--card); font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); box-shadow: 0 6px 16px rgba(34, 120, 196, .22); }
-.btn.soft { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
-.btn.small { min-height: 44px; font-size: 15px; width: auto; padding: 0 16px; }
-.btn.danger { color: var(--bad); }
-.btn.link { border: 0; background: none; color: var(--accent); min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
-.btn[disabled] { opacity: .5; cursor: default; box-shadow: none; }
-.actions { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; }
-.actions.one { grid-template-columns: 1fr; }
-
-/* passo 2 */
-.tips { display: flex; flex-direction: column; gap: 10px; padding: 14px; background: var(--accent-soft); border-radius: 16px; }
-.tips li { list-style: none; display: flex; gap: 10px; align-items: flex-start; font-size: 15px; }
-.tips ul { margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.tips svg { flex: none; margin-top: 2px; }
-.pick { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 108px; padding: 14px; text-align: center; border: 2px dashed var(--accent); border-radius: 18px; background: var(--card); color: var(--accent); font-weight: 600; cursor: pointer; }
-.pick small { font-weight: 400; color: var(--muted); font-size: 14px; }
-.pick input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.pick:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
-.thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; }
-.thumb { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--paper); display: flex; flex-direction: column; }
-.thumb button.zoom { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
-.thumb img { display: block; width: 100%; height: 116px; object-fit: cover; }
-.thumb .st { font-size: 13px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
-.thumb .st b { font-weight: 600; }
-.thumb .rm { border: 0; background: none; color: var(--bad); font-size: 14px; min-height: 36px; padding: 0; text-align: left; cursor: pointer; font-weight: 500; }
-.pill { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; width: fit-content; }
-.pill.ok { background: var(--ok-soft); color: var(--ok); }
-.pill.warn { background: var(--warn-soft); color: var(--warn); }
-.pill.bad { background: var(--bad-soft); color: var(--bad); }
-details.adv { font-size: 15px; }
-details.adv summary { cursor: pointer; color: var(--muted); min-height: 44px; display: flex; align-items: center; }
-.toggle { display: flex; align-items: flex-start; gap: 12px; padding: 6px 0; }
-.toggle input { width: 24px; height: 24px; accent-color: var(--accent); flex: none; margin-top: 2px; }
-.toggle span small { display: block; color: var(--muted); font-size: 14px; }
-.reading { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 16px; background: var(--accent-soft); }
-.reading .t { font-weight: 600; }
-.progress { height: 8px; border-radius: 99px; background: var(--card); overflow: hidden; }
-.progress i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 99px; transition: width .4s; }
-.notice { padding: 12px 14px; border-radius: 14px; background: var(--warn-soft); color: var(--warn); font-size: 15px; font-weight: 500; }
-.notice.bad { background: var(--bad-soft); color: var(--bad); }
-
-/* passo 3 */
-.total { position: relative; overflow: hidden; border-radius: 18px; padding: 18px; background: linear-gradient(135deg, var(--accent-soft), var(--card)); border: 1px solid var(--line); color: var(--ink); display: flex; flex-direction: column; gap: 2px; }
-.total .k { font-size: 14px; color: var(--muted); font-weight: 500; }
-.total .v { color: var(--accent); font-size: 34px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.total .s { font-size: 14px; color: var(--muted); }
-.total svg { display: block; width: 100%; height: 26px; margin-top: 8px; opacity: .55; }
-.sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.tile { background: var(--paper); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
-.tile .k { font-size: 12px; color: var(--muted); line-height: 1.25; }
-.tile .v { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.refstrip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
-.refstrip button { flex: none; width: 64px; height: 64px; border-radius: 12px; border: 1.5px solid var(--line); padding: 0; overflow: hidden; background: none; cursor: zoom-in; }
-.refstrip img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.list { display: flex; flex-direction: column; gap: 10px; }
-.ex { display: grid; grid-template-columns: 24px 1fr 44px; gap: 8px 10px; align-items: center; padding: 10px; border: 1.5px solid var(--line); border-radius: 16px; background: var(--card); }
-.ex.low { border-color: var(--warn); background: var(--warn-soft); }
-.ex .n { font-family: var(--font-num); font-size: 12px; color: var(--muted); text-align: center; }
-.ex input, .ex select { min-height: 46px; padding: 8px 10px; border-radius: 12px; }
-.ex input.at { font-family: var(--font-num); font-size: 18px; letter-spacing: .02em; }
-.ex .rmx { border: 0; background: none; color: var(--bad); font-size: 24px; min-height: 46px; cursor: pointer; border-radius: 12px; }
-.ex select { grid-column: 2 / 4; }
-.ex .meta { grid-column: 2 / 4; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.alerts { display: flex; flex-direction: column; gap: 8px; }
-.alert { font-size: 15px; padding: 10px 14px; border-radius: 14px; background: var(--accent-soft); }
-.alert.aviso { background: var(--warn-soft); color: var(--warn); font-weight: 500; }
-.alert.ok { background: var(--ok-soft); color: var(--ok); font-weight: 600; }
-.empty { text-align: center; color: var(--muted); padding: 22px 8px; font-size: 15px; }
-
-/* sucesso */
-.success { align-items: center; text-align: center; gap: 14px; padding: 32px 20px; }
-.success .check { width: 76px; height: 76px; border-radius: 50%; background: var(--ok-soft); display: grid; place-items: center; }
-.success .v { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
-
-/* meu mês */
-.big { border-radius: 20px; padding: 20px; background: linear-gradient(135deg, var(--accent-soft), var(--card)); border: 1px solid var(--line); color: var(--ink); position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 4px; box-shadow: var(--shadow); }
-.big .k { font-size: 15px; color: var(--muted); font-weight: 500; }
-.big .v { color: var(--accent); font-size: 38px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.big .s { font-size: 14px; color: var(--muted); }
-.big svg { display: block; width: 100%; height: 28px; margin-top: 8px; opacity: .55; }
-.tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; }
-table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
-th, td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: center; white-space: nowrap; }
-th { background: var(--accent-soft); color: var(--ink); font-weight: 700; }
-td.num { font-family: var(--font-num); }
-tr.grp td { border-top: 2px solid var(--line); }
-td.b { font-weight: 700; }
-.pl { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 16px; }
-.pl .t { font-weight: 600; }
-.pl .s { font-size: 14px; color: var(--muted); }
-
-nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: grid; grid-template-columns: 1fr 1fr; background: var(--card); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
-nav.tabs button { min-height: 68px; border: 0; background: none; font-weight: 600; font-size: 14px; color: var(--muted); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
-nav.tabs button[aria-selected="true"] { color: var(--accent); }
-nav.tabs svg { stroke: currentColor; }
-
-.toast { position: fixed; left: 16px; right: 16px; bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 9; max-width: 520px; margin: 0 auto; background: var(--ink); color: var(--paper); padding: 14px 16px; border-radius: 14px; font-size: 15px; font-weight: 500; }
-.lightbox { position: fixed; inset: 0; z-index: 20; background: rgba(8, 24, 40, .92); overflow: auto; padding: calc(64px + env(safe-area-inset-top)) 8px 24px; }
-.lightbox img { display: block; width: 100%; max-width: 900px; margin: 0 auto; border-radius: 8px; }
-.lightbox button { position: fixed; top: calc(10px + env(safe-area-inset-top)); right: 12px; min-height: 46px; padding: 0 18px; border-radius: 12px; border: 0; background: #fff; color: #12304A; font-weight: 700; }
-@media (prefers-reduced-motion: no-preference) { .btn { transition: transform .08s, background-color .12s; } .btn:active { transform: scale(.98); } }
-
-.topnav { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 30; background: rgba(255,255,255,.96); backdrop-filter: blur(8px); border: 1px solid var(--line); border-radius: 16px; padding: 8px 10px 10px; margin-bottom: 12px; box-shadow: 0 4px 14px rgba(34,120,196,.12); }
-.topnav .navrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.navbtn { border: 0; background: #EAF3FC; color: var(--accent); font: inherit; font-weight: 700; font-size: 15px; min-height: 44px; padding: 0 14px; border-radius: 12px; cursor: pointer; }
-.navbtn.go { background: var(--accent); color: #fff; }
-.navlabel { font-size: 13px; font-weight: 600; color: var(--muted); text-align: center; flex: 1; }
-.segs { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; margin-top: 8px; }
-.segs i { height: 5px; border-radius: 99px; background: var(--line); }
-.segs i.on { background: var(--accent); }
-.editb { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
-.ask { background: #FFF8E6; border: 1px solid #F1D48A; border-radius: 14px; padding: 12px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px; font-size: 15px; }
-.ask-btns { display: flex; flex-direction: column; gap: 8px; }
-.okrow { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
-.plb { display: flex; gap: 6px; }
-.tips b { display: block; margin-bottom: 4px; }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#143c50">
+  <title>EcoPlantão — prévia</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs>
-    <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2 12h4l2.5-6 4 12 3-9 1.5 3H22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13.5" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
-  </defs>
-</svg>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="EcoPlantão início">
+      <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M3 17h7l3-8 5 15 4-11 2 4h5"/></svg></span>
+      <span><b>EcoPlantão</b><small>Controle de produção</small></span>
+    </a>
+    <div class="top-actions"><span class="local-badge"><i></i> Prévia local</span><button class="icon-btn" id="exportBtn" title="Baixar cópia de segurança" aria-label="Baixar cópia de segurança">⇩</button><label class="icon-btn import-btn" title="Importar cópia de segurança" aria-label="Importar cópia de segurança">⇧<input id="importFile" type="file" accept="application/json,.json"></label></div>
+  </header>
 
-<header class="top">
-  <div class="brand">
-    <span class="logo" aria-hidden="true"><svg width="26" height="26" style="color:#fff"><use href="#i-pulse"/></svg></span>
-    <div><h1>EcoPlantão</h1><p>Plantões de eco</p></div>
-    <span class="beta">versão de teste</span>
-    <button class="helpbtn" id="helpbtn" type="button" aria-label="Como funciona">?</button>
-  </div>
-  <svg class="ecg" viewBox="0 0 220 34" fill="none" aria-hidden="true"><path d="M0 18h60l8-12 8 26 8-22 6 8h126" stroke="#2278C4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-</header>
+  <div class="local-notice"><b>Modo de teste.</b> Os dados ficam neste navegador e não sincronizam com outros aparelhos. Não use dados reais de pacientes nesta prévia.</div>
 
-<main>
-  <!-- ===================== NOVO PLANTÃO ===================== -->
-  <section id="tab-novo" class="tab">
-    <div class="topnav" id="topnav" hidden>
-      <div class="navrow">
-        <button class="navbtn" id="nav-back" type="button">‹ Voltar</button>
-        <span class="navlabel" id="nav-label"></span>
-        <button class="navbtn go" id="nav-next" type="button">Seguir ›</button>
+  <main class="shell">
+    <div class="page-heading"><div><p class="eyebrow">SEU PAINEL</p><h1>Produção de ecocardiogramas</h1><p class="subhead">Lance exames e acompanhe os valores por hospital.</p></div><button class="btn btn-primary" id="newHospitalBtn">＋ Novo hospital</button></div>
+
+    <nav class="tabs" aria-label="Seções do aplicativo">
+      <button class="tab active" data-view="production"><span>▦</span> Produção</button>
+      <button class="tab" data-view="reports"><span>▤</span> Relatórios</button>
+      <button class="tab" data-view="hospitals"><span>⚙</span> Hospitais e valores</button>
+    </nav>
+
+    <section id="view-production" class="view">
+      <div class="filters card">
+        <label>Hospital<select id="hospitalFilter"></select></label>
+        <label>Mês<input type="month" id="monthFilter"></label>
+        <div class="filter-note" id="modelNote"></div>
       </div>
-      <div class="segs" id="segs"><i></i><i></i><i></i></div>
-    </div>
-    <div class="notice editb" id="edit-banner" hidden><span>Editando o plantão de <b id="edit-info"></b></span><button class="btn small" id="cancel-edit" type="button">Cancelar edição</button></div>
-
-    <!-- boas-vindas -->
-    <div class="card welcome" id="s0">
-      <span class="hero" aria-hidden="true"><svg width="38" height="38" style="color:#fff"><use href="#i-pulse"/></svg></span>
-      <h2>Bem-vindo ao EcoPlantão</h2>
-      <p class="lead">Registre seus plantões de ecocardiograma de forma simples e veja na hora quanto você vai receber.</p>
-      <ol class="how">
-        <li><span class="num">1</span><div><b>Conte sobre o plantão</b><span class="d">Dia, hospital e quantos exames você fez.</span></div></li>
-        <li><span class="num">2</span><div><b>Anexe as fotos</b><span class="d">Use-as para conferir os números digitados.</span></div></li>
-        <li><span class="num">3</span><div><b>Confira e envie</b><span class="d">Veja o valor do plantão antes de enviar.</span></div></li>
-      </ol>
-      <div class="actions one"><button class="btn primary" id="start" type="button">Vamos começar</button></div>
-      <div class="tips"><b>Antes de começar</b><ul><li><span>As fotos servem apenas para consulta. O app não faz leitura automática das etiquetas.</span></li><li><span>Eco de estresse conta como <b>2 exames</b>. BIP e Intraoperatório são registrados separadamente e pedem confirmação.</span></li><li><span>Enviou algo errado? Você pode <b>editar</b> o plantão depois, em “Meu mês”.</span></li></ul></div>
-      <p class="fine">No 5º dia útil do mês seguinte você recebe a planilha por e-mail para conferir.</p>
-    </div>
-
-    <!-- passo 1 -->
-    <div class="card" id="s1">
-      <h2>Vamos registrar seu plantão</h2>
-      <p class="lead">Informe os dados do plantão. Depois, você poderá anexar fotos para consultar enquanto digita os números.</p>
-      <div class="field">
-        <label for="f-medico">Seu nome</label>
-        <input id="f-medico" type="text" autocomplete="name" autocapitalize="words" placeholder="Nome completo">
-        <span class="err" id="e-medico" hidden></span>
+      <div class="stats">
+        <article class="stat-card stat-total"><span class="stat-label">VALOR ESTIMADO</span><strong id="monthTotal">R$ 0,00</strong><small id="monthSub">No mês selecionado</small></article>
+        <article class="stat-card"><span class="stat-label">EXAMES</span><strong id="examCount">0</strong><small id="weightedCount">0 equivalentes</small></article>
+        <article class="stat-card"><span class="stat-label">LANÇAMENTOS À PARTE</span><strong id="separateCount">0</strong><small id="separateSub">BIP + intraoperatórios</small></article>
       </div>
-      <div class="row2">
-        <div class="field">
-          <label for="f-data">Dia do plantão</label>
-          <input id="f-data" type="date">
-          <span class="err" id="e-data" hidden></span>
+
+      <section class="card add-card">
+        <div class="section-title"><div><p class="eyebrow">NOVO LANÇAMENTO</p><h2>Adicionar à produção</h2></div><span class="step-chip">1 registro</span></div>
+        <div class="form-grid">
+          <label>Tipo de lançamento<select id="entryKind"><option value="exam">Ecocardiograma</option><option value="bip">BIP / sobreaviso</option><option value="intraop">Intraoperatório</option></select></label>
+          <label>Data<input id="entryDate" type="date" required></label>
+          <label class="exam-only">Nome do paciente<input id="patientName" type="text" autocomplete="off" placeholder="Nome para seu controle"></label>
+          <label class="exam-only">Atendimento<input id="attendance" type="text" inputmode="numeric" autocomplete="off" placeholder="Número do atendimento"></label>
+          <label class="exam-only">Tipo de exame<select id="examType"></select></label>
+          <label class="exam-only">Período / turno<input id="periodName" type="text" placeholder="Ex.: 13h às 17h"></label>
+          <label class="separate-only" hidden>Descrição (opcional)<input id="entryDescription" type="text" placeholder="Ex.: chamado noturno"></label>
+          <label class="separate-only" hidden>Quantidade<input id="entryQuantity" type="number" min="1" step="1" value="1"></label>
         </div>
-        <div class="field">
-          <label for="f-unidade">Hospital</label>
-          <select id="f-unidade"></select>
-        </div>
+        <div class="form-bottom"><div class="form-hint" id="entryHint">Cada lançamento fica associado ao hospital e ao mês selecionados.</div><button class="btn btn-primary" id="addEntryBtn">Adicionar lançamento</button></div>
+      </section>
+
+      <section class="card list-card">
+        <div class="section-title list-title"><div><p class="eyebrow">HISTÓRICO</p><h2>Lançamentos do mês</h2></div><span class="count-pill" id="entryListCount">0 registros</span></div>
+        <div id="entryList" class="entry-list"></div>
+      </section>
+    </section>
+
+    <section id="view-reports" class="view" hidden>
+      <div class="card report-card">
+        <div class="section-title"><div><p class="eyebrow">RESUMO FINANCEIRO</p><h2>Relatório mensal</h2></div><button class="btn btn-outline btn-small" id="csvBtn">Baixar CSV</button></div>
+        <div class="form-grid report-filters"><label>Hospital<select id="reportHospital"></select></label><label>Mês<input type="month" id="reportMonth"></label></div>
+        <div class="report-total"><span>Total estimado no mês</span><strong id="reportTotal">R$ 0,00</strong></div>
+        <div class="table-wrap"><table><thead><tr><th>Dia</th><th>Exames</th><th>Equivalentes</th><th>BIP</th><th>Intraop</th><th>Valor estimado</th></tr></thead><tbody id="reportRows"></tbody></table></div>
+        <p class="small-muted">Os totais por período são calculados por data e turno. BIP e intraoperatórios são somados separadamente.</p>
       </div>
-      <div class="field">
-        <label for="f-periodo">Período</label>
-        <select id="f-periodo"></select>
-        <span class="hint">BIP e Intraoperatório são plantões separados: escolha aqui o período do plantão que está registrando.</span>
+    </section>
+
+    <section id="view-hospitals" class="view" hidden>
+      <div class="section-title settings-heading"><div><p class="eyebrow">CADASTROS</p><h2>Hospitais e regras de pagamento</h2><p class="subhead">Cada hospital tem seu próprio peso de exames e valores.</p></div><button class="btn btn-primary" id="newHospitalBtn2">＋ Novo hospital</button></div>
+      <div id="hospitalCards" class="hospital-grid"></div>
+    </section>
+  </main>
+
+  <dialog id="hospitalDialog" class="modal">
+    <form id="hospitalForm" method="dialog">
+      <div class="modal-head"><div><p class="eyebrow">CONFIGURAÇÃO</p><h2 id="hospitalDialogTitle">Novo hospital</h2></div><button type="button" class="close-btn" data-close="hospitalDialog" aria-label="Fechar">×</button></div>
+      <input type="hidden" id="hospitalId">
+      <div class="form-grid"><label class="span-2">Nome do hospital<input id="hospitalName" type="text" required placeholder="Ex.: São Luiz Morumbi"></label>
+        <label class="span-2">Como os exames habituais são pagos<select id="paymentMode"><option value="period">Por período / turno</option><option value="exam">Por exame realizado</option></select></label>
       </div>
-      <div class="field">
-        <label for="f-qtd">Quantos exames você fez?</label>
-        <input id="f-qtd" type="number" inputmode="numeric" min="0" placeholder="Ex.: 13">
-        <span class="err" id="e-qtd" hidden></span>
+      <div id="periodSettings" class="settings-box">
+        <h3>Pagamento por período</h3><p>Configure o limite de equivalentes, o valor-base e o acréscimo após o limite.</p>
+        <div class="form-grid"><label>Limite incluído<input id="threshold" type="number" min="0" step="1" value="10"></label><label>Valor até o limite (R$)<input id="baseValue" type="number" min="0" step="0.01" value="0"></label><label>Acréscimo por equivalente extra (R$)<input id="extraValue" type="number" min="0" step="0.000001" value="0"></label></div>
       </div>
-      <div class="field">
-        <label for="f-obs">Observações <span style="font-weight:400;color:var(--muted)">(se precisar)</span></label>
-        <input id="f-obs" type="text" placeholder="Algo que a equipe deva saber">
+      <div id="examSettings" class="settings-box" hidden><h3>Pagamento por exame</h3><p>Defina o valor pago por cada categoria.</p><div id="priceFields" class="price-grid"></div></div>
+      <div class="settings-box"><h3>Equivalência e lançamentos separados</h3><p>O peso conta somente para o cálculo dos exames habituais por período.</p><div id="weightFields" class="form-grid"></div>
+        <div class="form-grid separate-rates"><label>Valor por acionamento BIP / sobreaviso (R$)<input id="bipValue" type="number" min="0" step="0.01" value="0"></label><label>Valor por intraoperatório (R$)<input id="intraopValue" type="number" min="0" step="0.01" value="0"></label></div>
       </div>
-      <div class="actions one"><button class="btn primary" id="go2" type="button">Continuar</button></div>
-    </div>
+      <div class="modal-actions"><button type="button" class="btn btn-outline" data-close="hospitalDialog">Cancelar</button><button type="submit" class="btn btn-primary">Salvar hospital</button></div>
+      <p class="small-muted">Alterações nesta prévia local recalculam os lançamentos do hospital. A versão com conta real guardará a regra vigente em cada lançamento.</p>
+    </form>
+  </dialog>
 
-    <!-- passo 2 -->
-    <div class="card" id="s2" hidden>
-      <h2>Anexe as fotos</h2>
-      <p class="lead">As fotos ficam disponíveis nesta etapa e na conferência para você consultar. Digite os números dos atendimentos manualmente.</p>
-      <div class="tips"><ul>
-        <li><svg width="22" height="22" style="color:var(--accent)"><use href="#i-check"/></svg><span>Anexe até <b>5 fotos</b> para consultar durante a conferência.</span></li>
-        <li><svg width="22" height="22" style="color:var(--accent)"><use href="#i-check"/></svg><span>As imagens são usadas apenas nesta sessão e não são salvas no aparelho.</span></li>
-        <li><svg width="22" height="22" style="color:var(--accent)"><use href="#i-check"/></svg><span>Na próxima etapa, digite cada número e escolha o tipo do exame. Eco de estresse conta como dois.</span></li>
-      </ul></div>
-      <label class="pick" id="pick-label">
-        <input id="f-fotos" type="file" accept="image/*" multiple>
-        <svg width="34" height="34"><use href="#i-cam"/></svg>
-        <span id="pick-txt">Tirar foto ou escolher da galeria</span>
-        <small>Toque aqui</small>
-      </label>
-      <div id="thumbs" class="thumbs"></div>
-
-      <p class="notice">A leitura automática está desativada. As fotos são apenas uma referência visual; os números serão digitados na etapa seguinte.</p>
-
-      <div class="actions">
-        <button class="btn" id="back1" type="button">Voltar</button>
-        <button class="btn primary" id="go3" type="button">Conferir e digitar os números</button>
-      </div>
-    </div>
-
-    <!-- passo 3 -->
-    <div class="card" id="s3" hidden>
-      <h2>Confira os exames</h2>
-      <p class="lead">Adicione os atendimentos e digite os números. Use as miniaturas das fotos como referência; você pode editar ou remover qualquer linha.</p>
-      <div class="total" id="total-box">
-        <span class="k">Valor deste plantão</span>
-        <span class="v" id="sum-total">R$ 0,00</span>
-        <span class="s" id="sum-sub"></span>
-        <svg viewBox="0 0 150 30" preserveAspectRatio="none" fill="none" aria-hidden="true"><path d="M0 16h45l6-10 6 22 6-18 5 6h82" stroke="#2278C4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </div>
-      <div id="dups"></div><div id="confirma"></div>
-      <div class="alerts" id="alertas"></div>
-      <div class="refstrip" id="refstrip"></div>
-      <div id="exames" class="list"></div>
-      <button id="btn-add" class="btn soft" type="button">+ Adicionar um exame</button>
-      <div class="sum" id="resumo"></div>
-      <div class="actions">
-        <button class="btn" id="back2" type="button">Voltar</button>
-        <button class="btn primary" id="btn-salvar" type="button">Enviar plantão</button>
-      </div>
-    </div>
-
-    <!-- sucesso -->
-    <div class="card success" id="s4" hidden>
-      <div class="check"><svg width="40" height="40" style="color:var(--ok)"><use href="#i-check"/></svg></div>
-      <h2 id="ok-titulo">Plantão enviado!</h2>
-      <p class="lead" id="ok-info" style="margin-top:0"></p>
-      <div id="ok-lista" style="width:100%"></div><span class="v" id="ok-valor"></span>
-      <p class="lead" style="margin-top:0">Tudo fica na aba <b>Meu mês</b>. No 5º dia útil do mês seguinte você recebe a planilha por e-mail para conferir.</p>
-      <div class="actions one" style="width:100%">
-        <button class="btn primary" id="ok-mes" type="button">Ver meu mês</button>
-        <button class="btn" id="ok-novo" type="button">Registrar outro plantão</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- ===================== MEU MÊS ===================== -->
-  <section id="tab-mes" class="tab" hidden>
-    <div class="card">
-      <h2>Seu mês</h2>
-      <p class="lead">Aqui ficam seus plantões. A planilha abaixo é a mesma que você recebe por e-mail para conferir.</p>
-      <div class="field" id="m-med-wrap"><label for="m-med">Médico</label><select id="m-med"></select></div>
-      <div class="field"><label for="m-mes">Mês</label><select id="m-mes"></select></div>
-      <div class="field"><label for="m-uni">Hospital</label><select id="m-uni"></select></div>
-      <div id="m-big"></div>
-      <div id="m-alertas" class="alerts"></div>
-      <button id="btn-xlsx" class="btn primary" type="button">Baixar planilha (.xlsx)</button>
-      <p id="m-dl-msg" class="lead" hidden style="margin-top:0"></p>
-    </div>
-    <div class="card">
-      <h2>Planilha de conferência</h2>
-      <p class="lead">Cada exame aparece com o valor do período. Passe o dedo para o lado para ver todas as colunas.</p>
-      <div id="m-tabela"></div>
-    </div>
-    <div class="card">
-      <h2>Plantões enviados</h2>
-      <div id="m-plantoes" class="list"></div>
-    </div>
-    <div class="card">
-      <h2>Quer ver um mês completo?</h2>
-      <p class="lead">Carregue um exemplo preenchido para ver como a planilha fica.</p>
-      <div class="actions one">
-        <button id="btn-exemplo" class="btn soft" type="button">Carregar mês de exemplo</button>
-        <button id="btn-limpar" class="btn danger" type="button">Apagar tudo</button>
-      </div>
-    </div>
-  </section>
-</main>
-
-<nav class="tabs" role="tablist" aria-label="Seções">
-  <button id="t-novo" role="tab" aria-selected="true" type="button"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Novo plantão</button>
-  <button id="t-mes" role="tab" aria-selected="false" type="button"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Meu mês</button>
-</nav>
-
-<div id="toast" class="toast" hidden role="status"></div>
-<div id="lightbox" class="lightbox" hidden><button type="button" id="lb-close">Fechar</button><img id="lb-img" alt="Foto ampliada"></div>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
-<script src="modelo_b64.js"></script>
-<script src="core.js"></script>
-<script>
-(function () {
-"use strict";
-const E = window.EcoCore;
-const $ = (s) => document.querySelector(s);
-const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-
-const TIPOS_PERIODO = ["Semana Vespertino", "Semana Matutino", "Sábado Manhã", "Sábado Tarde", "Domingo Manhã", "Domingo Tarde", "BIP", "Intraoperatório"];
-const UNIDADES = ["Itaim", "Morumbi", "Vila Nova Star", "Visionaire", "Maternidade", "Central Tatuapé"];
-const INTRA = E.PERIODO_INTRAOP, BIP = "BIP";
-const NOME_TIPO = { eco: "Ecocardiograma", estresse: "Eco de estresse", intraop: "Intraoperatório", bip: "BIP" };
-const LS = "ecoplantao.v1";
-
-let S = { plantoes: [], medico: "" };
-try { const raw = localStorage.getItem(LS); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch (e) {}
-function persist() { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} }
-
-let fotos = [], exames = [], uid = 1;
-let step = 0, tab = "novo", editId = null, dupOk = new Set(), pendingRender = false;
-
-const hoje = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
-function toast(msg, ms) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => { t.hidden = true; }, ms || 3400); }
-const fmtData = (iso) => iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4);
-const mesLabel = (ym) => { const n = E.MESES[Number(ym.slice(5, 7)) - 1]; return n.charAt(0) + n.slice(1).toLowerCase() + " de " + ym.slice(0, 4); };
-const ECG_SVG = `<svg viewBox="0 0 170 34" preserveAspectRatio="none" fill="none" aria-hidden="true"><path d="M0 18h50l7-12 7 26 7-22 5 8h93" stroke="#2278C4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-
-// ---------- formulário ----------
-function fillSelect(el, items, sel) { el.innerHTML = items.map((x) => `<option${x === sel ? " selected" : ""}>${esc(x)}</option>`).join(""); }
-fillSelect($("#f-periodo"), TIPOS_PERIODO, "Semana Matutino");
-fillSelect($("#f-unidade"), UNIDADES, "Morumbi");
-$("#f-medico").value = S.medico || "";
-$("#f-data").value = hoje();
-const F = () => ({
-  medico: $("#f-medico").value.trim().toUpperCase(), data: $("#f-data").value, periodo: $("#f-periodo").value,
-  unidade: $("#f-unidade").value, qtd: $("#f-qtd").value === "" ? null : Number($("#f-qtd").value), obs: $("#f-obs").value.trim(),
-});
-["#f-medico", "#f-data", "#f-periodo", "#f-unidade", "#f-qtd", "#f-obs"].forEach((s) => $(s).addEventListener("input", () => { renderResumo(); }));
-
-// ---------- navegação pelos passos ----------
-const ROTULOS = ["", "Passo 1 de 3 · Plantão", "Passo 2 de 3 · Fotos", "Passo 3 de 3 · Conferir"];
-function setStep(n) {
-  step = n;
-  ["s0", "s1", "s2", "s3", "s4"].forEach((id, i) => { $("#" + id).hidden = i !== n; });
-  const mostra = tab === "novo" && n >= 1 && n <= 3;
-  $("#topnav").hidden = !mostra;
-  document.querySelectorAll("#segs i").forEach((el, i) => el.classList.toggle("on", i < n));
-  $("#nav-label").textContent = ROTULOS[n] || "";
-  $("#nav-next").textContent = n === 3 ? (editId ? "Salvar ›" : "Enviar ›") : "Seguir ›";
-  $("#edit-banner").hidden = !editId;
-  if (n === 3) { renderExames(); renderResumo(); }
-  window.scrollTo({ top: 0 });
-}
-function erro(id, inputId, msg) { const e = $(id); e.hidden = !msg; e.textContent = msg || ""; if (inputId) $(inputId).classList.toggle("bad", !!msg); return !!msg; }
-function validarPasso1() {
-  const f = F(); let bad = false;
-  bad = erro("#e-medico", "#f-medico", f.medico ? "" : "Digite seu nome.") || bad;
-  bad = erro("#e-data", "#f-data", f.data ? "" : "Escolha o dia.") || bad;
-  bad = erro("#e-qtd", "#f-qtd", f.qtd == null || f.qtd < 0 ? "Informe quantos exames você fez." : "") || bad;
-  if (bad) { const p = document.querySelector("#s1 .bad"); if (p) p.focus(); return false; }
-  S.medico = f.medico; persist(); return true;
-}
-function seguir() {
-  if (step === 1) { if (validarPasso1()) setStep(2); }
-  else if (step === 2) setStep(3);
-  else if (step === 3) salvar();
-}
-function voltar() { if (step === 1) setStep(0); else if (step > 1) setStep(step - 1); }
-$("#start").addEventListener("click", () => { try { localStorage.setItem(LS + ".visto", "1"); } catch (e) {} setStep(1); });
-$("#helpbtn").addEventListener("click", () => { showTab("novo"); setStep(0); });
-$("#go2").addEventListener("click", seguir);
-$("#go3").addEventListener("click", () => setStep(3));
-$("#back1").addEventListener("click", () => setStep(1));
-$("#back2").addEventListener("click", () => setStep(2));
-$("#nav-back").addEventListener("click", voltar);
-$("#nav-next").addEventListener("click", seguir);
-
-// ---------- exames -> atendimentos ----------
-function tpDe(x, f) { if (x.tipo === "intraop" || f.periodo === INTRA) return INTRA; if (x.tipo === "bip") return BIP; return f.periodo; }
-function atendimentosAtuais() {
-  const f = F();
-  return exames.filter((x) => x.atend !== "").map((x) => ({ data: f.data, tipoPeriodo: tpDe(x, f), atend: x.atend, tipoExame: x.tipo === "estresse" ? E.TIPO_ESTRESSE : E.TIPO_ECO }));
-}
-
-// ---------- fotos ----------
-$("#f-fotos").addEventListener("change", (ev) => {
-  for (const file of Array.from(ev.target.files || [])) {
-    if (fotos.length >= 5) { toast("São no máximo 5 fotos por plantão."); break; }
-    fotos.push({ id: uid++, file, url: URL.createObjectURL(file) });
-  }
-  ev.target.value = ""; renderFotos();
-});
-function renderFotos() {
-  $("#thumbs").innerHTML = fotos.map((f, i) => {
-    return `<div class="thumb"><button class="zoom" type="button" data-zoom="${f.id}" aria-label="Ampliar foto ${i + 1}"><img src="${f.url}" alt="Foto ${i + 1}"></button>
-      <div class="st"><b>Foto ${i + 1}</b><button class="rm" type="button" data-rmfoto="${f.id}" aria-label="Remover foto ${i + 1}">Remover</button></div></div>`;
-  }).join("");
-  $("#pick-txt").textContent = fotos.length ? "Adicionar outra foto" : "Tirar foto ou escolher da galeria";
-  $("#refstrip").innerHTML = fotos.map((f, i) => `<button type="button" data-zoom="${f.id}" aria-label="Ampliar foto ${i + 1}"><img src="${f.url}" alt="Foto ${i + 1}"></button>`).join("");
-  $("#refstrip").hidden = !fotos.length;
-}
-document.addEventListener("click", (ev) => {
-  const z = ev.target.closest("[data-zoom]"), r = ev.target.closest("[data-rmfoto]");
-  if (z) { const f = fotos.find((x) => x.id === Number(z.dataset.zoom)); if (f) { $("#lb-img").src = f.url; $("#lightbox").hidden = false; } }
-  if (r) {
-    const id = Number(r.dataset.rmfoto); const f = fotos.find((x) => x.id === id); if (f) URL.revokeObjectURL(f.url);
-    fotos = fotos.filter((x) => x.id !== id); exames = exames.filter((x) => x.foto !== id); renderFotos(); renderExames(); renderResumo();
-  }
-});
-$("#lb-close").addEventListener("click", () => { $("#lightbox").hidden = true; });
-$("#lightbox").addEventListener("click", (ev) => { if (ev.target.id === "lightbox") $("#lightbox").hidden = true; });
-
-// ---------- conferência ----------
-function renderExamesSafe() {
-  const box = $("#exames");
-  if (box.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName)) { pendingRender = true; return; }
-  renderExames();
-}
-$("#exames").addEventListener("focusout", () => { if (pendingRender) setTimeout(() => { if (!$("#exames").contains(document.activeElement)) { pendingRender = false; renderExames(); } }, 50); });
-function renderExames() {
-  const box = $("#exames");
-  if (!exames.length) { box.innerHTML = `<div class="empty">Nenhum exame na lista. Toque em “Adicionar um exame” e digite o número do atendimento.</div>`; return; }
-  box.innerHTML = exames.map((x, i) => {
-    const fi = fotos.findIndex((f) => f.id === x.foto), meta = [];
-    if (fi >= 0) meta.push(`<span class="pill">foto ${fi + 1}</span>`);
-    if (x.conf === "baixa") meta.push(`<span class="pill warn">confira este número</span>`);
-    if (x.nota) meta.push(`<span class="pill">escrito à mão: ${esc(x.nota)}</span>`);
-    return `<div class="ex${x.conf === "baixa" ? " low" : ""}" data-id="${x.id}">
-      <span class="n">${i + 1}</span>
-      <input class="at" type="text" inputmode="numeric" value="${esc(x.atend)}" placeholder="Nº do atendimento" aria-label="Número do atendimento ${i + 1}" data-f="atend">
-      <button class="rmx" type="button" data-rm="1" aria-label="Remover exame ${i + 1}">×</button>
-      <select aria-label="Tipo do exame ${i + 1}" data-f="tipo">
-        <option value="eco"${x.tipo === "eco" ? " selected" : ""}>Ecocardiograma</option>
-        <option value="estresse"${x.tipo === "estresse" ? " selected" : ""}>Eco de estresse (conta 2)</option>
-        <option value="intraop"${x.tipo === "intraop" ? " selected" : ""}>Intraoperatório (plantão separado)</option>
-        <option value="bip"${x.tipo === "bip" ? " selected" : ""}>BIP (plantão separado)</option></select>
-      ${meta.length ? `<div class="meta">${meta.join("")}</div>` : ""}</div>`;
-  }).join("");
-}
-$("#exames").addEventListener("input", (ev) => {
-  const row = ev.target.closest(".ex"); if (!row) return;
-  const x = exames.find((e) => e.id === Number(row.dataset.id)); if (!x) return;
-  if (ev.target.dataset.f === "atend") { x.atend = ev.target.value.replace(/\D/g, ""); if (x.atend) { x.conf = "alta"; row.classList.remove("low"); } }
-  if (ev.target.dataset.f === "tipo") { x.tipo = ev.target.value; x.auto = false; x.confirmar = x.tipo === "intraop" || x.tipo === "bip"; }
-  renderResumo();
-});
-$("#exames").addEventListener("click", (ev) => {
-  const rm = ev.target.closest("[data-rm]"); if (!rm) return;
-  const id = Number(rm.closest(".ex").dataset.id); exames = exames.filter((x) => x.id !== id); renderExames(); renderResumo();
-});
-$("#btn-add").addEventListener("click", () => {
-  exames.push({ id: uid++, atend: "", tipo: "eco", auto: false, conf: "alta", nota: "", foto: null, dt: "" });
-  renderExames(); renderResumo();
-  const ins = document.querySelectorAll("#exames input.at"); if (ins.length) ins[ins.length - 1].focus();
-});
-
-// etiquetas duplicadas: pergunta se é eco de estresse
-function duplicadosPendentes() {
-  const c = new Map(); exames.filter((x) => x.atend !== "").forEach((x) => c.set(x.atend, (c.get(x.atend) || 0) + 1));
-  return Array.from(c).filter(([k, n]) => n > 1 && !dupOk.has(k)).map(([k]) => k);
-}
-function resolverDup(k, acao) {
-  const idx = []; exames.forEach((x, i) => { if (x.atend === k) idx.push(i); });
-  if (acao === "estresse") { exames[idx[0]].tipo = "estresse"; exames[idx[0]].auto = false; }
-  if (acao === "estresse" || acao === "remover") { const fora = new Set(idx.slice(1)); exames = exames.filter((x, i) => !fora.has(i)); }
-  if (acao === "repetido") dupOk.add(k);
-  renderExames(); renderResumo();
-}
-// Intraoperatório / BIP selecionados manualmente: exigem confirmação
-function pendentesConfirmar() { const f = F(); return exames.filter((x) => (x.auto || x.confirmar) && (x.tipo === "intraop" || x.tipo === "bip") && tpDe(x, f) !== f.periodo); }
-function confirmar(sim) {
-  const f = F();
-  pendentesConfirmar().forEach((x) => { x.auto = false; x.confirmar = false; if (!sim) x.tipo = "eco"; });
-  renderExames(); renderResumo();
-}
-$("#confirma").addEventListener("click", (ev) => { const b = ev.target.closest("[data-conf]"); if (b) confirmar(b.dataset.conf === "sim"); });
-$("#dups").addEventListener("click", (ev) => { const b = ev.target.closest("[data-dup]"); if (b) resolverDup(b.dataset.dup, b.dataset.act); });
-
-function atendimentosSalvos(medico) { const o = []; for (const p of S.plantoes) if (p.medico === medico && p.id !== editId) for (const a of p.atendimentos) o.push(Object.assign({ plantao: p }, a)); return o; }
-function analisarAtual() {
-  const f = F(), ats = atendimentosAtuais(), per = E.agruparPeriodos(ats), al = [];
-  const naoVazios = exames.filter((x) => x.atend !== "").length;
-  if (exames.length && naoVazios < exames.length) al.push({ nivel: "aviso", texto: (exames.length - naoVazios) + " exame(s) sem número. Preencha ou remova." });
-  const pond = per.filter((p) => p.tipoPeriodo === f.periodo).reduce((s, p) => s + E.qtdPonderada(p), 0);
-  if (f.qtd != null && f.periodo !== INTRA && exames.length && f.qtd !== pond)
-    al.push({ nivel: "aviso", texto: "Você disse que fez " + f.qtd + " exames de " + f.periodo + ", mas os atendimentos somam " + pond + " (estresse conta 2)." + (exames.some((x) => x.tipo === "intraop" || x.tipo === "bip") ? " Intraoperatório e BIP não entram nessa conta." : " Confira se faltou algum atendimento ou se a quantidade informada está correta.") });
-  const dentro = new Set(exames.map((x) => x.atend));
-  const salvos = atendimentosSalvos(f.medico);
-  for (const k of dentro) { if (!k) continue; const o = salvos.find((s) => String(s.atend) === String(k)); if (o) al.push({ nivel: "info", texto: "O atendimento " + k + " já está no plantão de " + E.dm(o.data) + " (" + o.tipoPeriodo + "). Tudo bem se o exame foi repetido a pedido." }); }
-  return { per, al };
-}
-function renderResumo() {
-  const f = F(), { per, al } = analisarAtual();
-  const total = E.totalCentavos(per), extras = per.reduce((s, p) => s + E.extras(p), 0);
-  const calc = per.reduce((s, p) => s + E.qtdPonderada(p), 0), n = exames.filter((x) => x.atend !== "").length;
-  const sep = per.filter((p) => p.tipoPeriodo !== f.periodo);
-  $("#sum-total").textContent = E.brl(total);
-  $("#sum-sub").textContent = n ? n + " etiqueta" + (n > 1 ? "s" : "") + (extras ? " · " + extras + " acima de 10" : "") + (sep.length ? " · " + sep.length + " separado" + (sep.length > 1 ? "s" : "") : "") : "Adicione os exames para ver o valor";
-  $("#resumo").innerHTML = `<div class="tile"><span class="k">Etiquetas</span><span class="v">${n}</span></div><div class="tile"><span class="k">Contam no cálculo</span><span class="v">${calc}</span></div><div class="tile"><span class="k">Acima de 10</span><span class="v">${extras}</span></div>`;
-
-  const dups = duplicadosPendentes();
-  $("#dups").innerHTML = dups.map((k) => `<div class="ask"><b>O atendimento ${esc(k)} aparece mais de uma vez.</b><span>Esse exame é um <b>eco de estresse</b>?</span>
-    <div class="ask-btns"><button class="btn small primary" type="button" data-dup="${esc(k)}" data-act="estresse">Sim, é eco de estresse</button>
-    <button class="btn small" type="button" data-dup="${esc(k)}" data-act="repetido">Não, foi repetido a pedido</button>
-    <button class="btn small" type="button" data-dup="${esc(k)}" data-act="remover">É a mesma etiqueta duas vezes</button></div></div>`).join("");
-
-  const pc = pendentesConfirmar();
-  $("#confirma").innerHTML = pc.length ? `<div class="ask"><b>Encontramos ${pc.length} etiqueta${pc.length > 1 ? "s" : ""} com Intraoperatório ou BIP escrito à mão.</b>
-    <span>${pc.map((x) => esc(x.atend || "sem número") + " (" + NOME_TIPO[x.tipo] + ")").join(", ")}.<br>Cada tipo será registrado como um plantão separado. Está correto?</span>
-    <div class="ask-btns"><button class="btn small primary" type="button" data-conf="sim">Sim, registrar separado</button><button class="btn small" type="button" data-conf="nao">Não, são exames comuns</button></div></div>` : "";
-
-  const ok = exames.length && !al.some((a) => a.nivel === "aviso") && !dups.length && !pc.length;
-  $("#alertas").innerHTML = (ok ? `<div class="alert ok">Tudo certo! A contagem confere.</div>` : "") + al.map((a) => `<div class="alert ${a.nivel}">${esc(a.texto)}</div>`).join("");
-  $("#btn-salvar").disabled = !exames.length;
-  $("#btn-salvar").textContent = editId ? "Salvar alterações" : "Enviar plantão";
-  if (step === 3) $("#nav-next").textContent = editId ? "Salvar ›" : "Enviar ›";
-}
-
-// ---------- salvar / editar ----------
-function salvar() {
-  const f = F();
-  if (!validarPasso1()) { setStep(1); return; }
-  if (!exames.length) return toast("Adicione pelo menos um exame.");
-  if (exames.some((x) => x.atend === "")) return toast("Há exame sem número. Preencha ou remova.");
-  if (duplicadosPendentes().length) { toast("Responda a pergunta sobre a etiqueta repetida."); $("#dups").scrollIntoView({ block: "center" }); return; }
-  if (pendentesConfirmar().length) { toast("Confirme as etiquetas de Intraoperatório ou BIP."); $("#confirma").scrollIntoView({ block: "center" }); return; }
-  const ats = atendimentosAtuais(), grupos = new Map();
-  for (const a of ats) { if (!grupos.has(a.tipoPeriodo)) grupos.set(a.tipoPeriodo, []); grupos.get(a.tipoPeriodo).push(a); }
-  const regs = [];
-  for (const [tp, lista] of grupos) regs.push({ id: Date.now() + "-" + uid++, medico: f.medico, unidade: f.unidade, data: f.data, periodo: tp, qtdInformada: tp === f.periodo ? f.qtd : null, obs: f.obs, atendimentos: lista });
-  const editou = !!editId;
-  if (editId) {
-    const i = S.plantoes.findIndex((p) => p.id === editId);
-    regs[0].id = editId; S.plantoes.splice(i < 0 ? S.plantoes.length : i, 1, ...regs);
-  } else S.plantoes.push(...regs);
-  S.medico = f.medico; S.sel = { med: f.medico, mes: f.data.slice(0, 7), uni: f.unidade }; persist();
-  $("#ok-titulo").textContent = editou ? "Alterações salvas!" : "Plantão enviado!";
-  $("#ok-info").textContent = fmtData(f.data) + " · " + f.unidade;
-  $("#ok-lista").innerHTML = regs.map((r) => { const per = E.agruparPeriodos(r.atendimentos); return `<div class="okrow"><span>${esc(r.periodo)} · ${r.atendimentos.length} etiqueta${r.atendimentos.length > 1 ? "s" : ""}</span><b>${E.brl(E.totalCentavos(per))}</b></div>`; }).join("");
-  $("#ok-valor").textContent = E.brl(E.totalCentavos(E.agruparPeriodos(ats)));
-  resetarFormulario(); setStep(4);
-}
-function resetarFormulario() {
-  fotos.forEach((x) => URL.revokeObjectURL(x.url)); fotos = []; exames = []; editId = null; dupOk = new Set();
-  $("#f-qtd").value = ""; $("#f-obs").value = ""; renderFotos(); renderExames(); renderResumo();
-}
-$("#btn-salvar").addEventListener("click", salvar);
-$("#ok-mes").addEventListener("click", () => showTab("mes"));
-$("#ok-novo").addEventListener("click", () => { $("#f-periodo").value = "Semana Matutino"; setStep(1); });
-$("#cancel-edit").addEventListener("click", () => { resetarFormulario(); showTab("mes"); toast("Edição cancelada."); });
-
-function editar(id) {
-  const p = S.plantoes.find((x) => x.id === id); if (!p) return;
-  resetarFormulario(); editId = id;
-  $("#f-medico").value = p.medico; $("#f-data").value = p.data; $("#f-periodo").value = p.periodo; $("#f-unidade").value = p.unidade;
-  $("#f-qtd").value = p.qtdInformada == null ? "" : p.qtdInformada; $("#f-obs").value = p.obs || "";
-  exames = p.atendimentos.map((a) => ({
-    id: uid++, atend: String(a.atend), conf: "alta", nota: "", foto: null, auto: false,
-    tipo: a.tipoExame === E.TIPO_ESTRESSE ? "estresse" : (a.tipoPeriodo === INTRA && p.periodo !== INTRA ? "intraop" : (a.tipoPeriodo === BIP && p.periodo !== BIP ? "bip" : "eco")),
-  }));
-  const c = new Map(); exames.forEach((x) => c.set(x.atend, (c.get(x.atend) || 0) + 1)); c.forEach((n, k) => { if (n > 1) dupOk.add(k); });
-  $("#edit-info").textContent = fmtData(p.data) + " · " + p.periodo + " · " + p.unidade;
-  showTab("novo"); setStep(3);
-}
-
-// ---------- Meu mês ----------
-const distinct = (a) => Array.from(new Set(a));
-function selecao() {
-  const meds = distinct(S.plantoes.map((p) => p.medico)).sort(), sel = S.sel || {};
-  const med = sel.med && meds.includes(sel.med) ? sel.med : meds[0];
-  const doMed = S.plantoes.filter((p) => p.medico === med);
-  const meses = distinct(doMed.map((p) => p.data.slice(0, 7))).sort().reverse();
-  const mes = sel.mes && meses.includes(sel.mes) ? sel.mes : meses[0];
-  const unis = distinct(doMed.filter((p) => p.data.slice(0, 7) === mes).map((p) => p.unidade));
-  const uni = sel.uni && unis.includes(sel.uni) ? sel.uni : unis[0];
-  return { meds, med, meses, mes, unis, uni };
-}
-function renderMes() {
-  const s = selecao();
-  const fill = (id, items, cur, lab) => { $(id).innerHTML = items.length ? items.map((x) => `<option value="${esc(x)}"${x === cur ? " selected" : ""}>${esc(lab ? lab(x) : x)}</option>`).join("") : `<option value="">—</option>`; };
-  fill("#m-med", s.meds, s.med); fill("#m-mes", s.meses, s.mes, mesLabel); fill("#m-uni", s.unis, s.uni);
-  $("#m-med-wrap").hidden = s.meds.length < 2;
-  const vazio = !S.plantoes.length || !s.uni;
-  $("#btn-xlsx").disabled = vazio;
-  if (vazio) {
-    $("#m-big").innerHTML = ""; $("#m-alertas").innerHTML = "";
-    $("#m-tabela").innerHTML = `<div class="empty">Você ainda não enviou nenhum plantão. Toque em “Novo plantão” para começar, ou carregue o mês de exemplo.</div>`;
-    $("#m-plantoes").innerHTML = `<div class="empty">Nada por aqui ainda.</div>`; return;
-  }
-  const dos = S.plantoes.filter((p) => p.medico === s.med && p.unidade === s.uni && p.data.slice(0, 7) === s.mes);
-  const ats = dos.flatMap((p) => p.atendimentos), per = E.agruparPeriodos(ats), total = E.totalCentavos(per);
-  $("#m-big").innerHTML = `<div class="big"><span class="k">Valor a receber em ${esc(mesLabel(s.mes))}</span><span class="v">${E.brl(total)}</span><span class="s">${per.length} período${per.length > 1 ? "s" : ""} · ${ats.length} etiqueta${ats.length > 1 ? "s" : ""} · ${esc(s.uni)}</span>${ECG_SVG}</div>`;
-  const inf = {}; for (const p of dos) if (p.qtdInformada != null) inf[p.data + "|" + p.periodo] = (inf[p.data + "|" + p.periodo] || 0) + p.qtdInformada;
-  $("#m-alertas").innerHTML = E.alertas(per, inf).map((a) => `<div class="alert ${a.nivel}">${esc(a.texto)}</div>`).join("");
-  let rows = "";
-  for (const p of per) {
-    let first = true; const span = p.atendimentos.reduce((t, z) => t + (z.tipoExame === E.TIPO_ESTRESSE ? 2 : 1), 0);
-    for (const a of p.atendimentos) for (let k = 0; k < (a.tipoExame === E.TIPO_ESTRESSE ? 2 : 1); k++) {
-      const b = a.tipoExame === E.TIPO_ESTRESSE ? " b" : "";
-      rows += `<tr class="${first ? "grp" : ""}"><td class="${b}">${fmtData(p.data)}</td><td class="num${b}">${esc(a.atend)}</td><td class="${b}">${esc(p.tipoPeriodo)}</td><td class="${b}">${esc(s.uni.toUpperCase())}</td><td class="${b}">${esc(s.med)}</td><td class="${b}">${esc(a.tipoExame)}</td>`
-        + (first ? `<td class="num" rowspan="${span}">${E.qtdPonderada(p)}</td><td class="num" rowspan="${span}">${E.brl(E.valorCentavos(p))}</td>` : "") + `</tr>`;
-      first = false;
-    }
-  }
-  $("#m-tabela").innerHTML = `<div class="tbl-wrap"><table><thead><tr><th>DATA</th><th>PACIENTE</th><th>TIPO PERÍODO</th><th>UNIDADE</th><th>MÉDICO</th><th>TIPO DE EXAME</th><th>QTD</th><th>VALOR BRUTO</th></tr></thead><tbody>${rows}<tr><td colspan="7" class="b" style="text-align:right">VALOR TOTAL</td><td class="num b">${E.brl(total)}</td></tr></tbody></table></div>`;
-  $("#m-plantoes").innerHTML = dos.slice().sort((a, b) => (a.data < b.data ? -1 : 1)).map((p) =>
-    `<div class="pl"><div><div class="t">${fmtData(p.data)} · ${esc(p.periodo)}</div><div class="s">${p.atendimentos.length} etiqueta(s)${p.qtdInformada != null ? " · você informou " + p.qtdInformada : ""}</div></div>
-     <div class="plb"><button class="btn small soft" type="button" data-editpl="${esc(p.id)}">Editar</button><button class="btn small danger" type="button" data-delpl="${esc(p.id)}">Excluir</button></div></div>`).join("");
-}
-["#m-med", "#m-mes", "#m-uni"].forEach((id) => $(id).addEventListener("change", () => {
-  S.sel = { med: $("#m-med").value, mes: id === "#m-med" ? undefined : $("#m-mes").value, uni: id === "#m-uni" ? $("#m-uni").value : undefined };
-  renderMes();
-}));
-$("#m-plantoes").addEventListener("click", (ev) => {
-  const d = ev.target.closest("[data-delpl]"), e = ev.target.closest("[data-editpl]");
-  if (e) editar(e.dataset.editpl);
-  if (d) {
-    if (d.dataset.sure !== "1") { d.dataset.sure = "1"; d.textContent = "Confirmar?"; setTimeout(() => { d.dataset.sure = ""; d.textContent = "Excluir"; }, 3000); return; }
-    S.plantoes = S.plantoes.filter((p) => p.id !== d.dataset.delpl); persist(); renderMes(); toast("Plantão excluído.");
-  }
-});
-
-$("#btn-xlsx").addEventListener("click", async () => {
-  const s = selecao(), msg = $("#m-dl-msg");
-  const dos = S.plantoes.filter((p) => p.medico === s.med && p.unidade === s.uni && p.data.slice(0, 7) === s.mes);
-  const per = E.agruparPeriodos(dos.flatMap((p) => p.atendimentos));
-  const bin = atob(window.MODELO_B64), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  msg.hidden = false; msg.textContent = "Preparando a planilha…";
-  try {
-    const buf = await E.gerarXlsx(window.ExcelJS, bytes.buffer, { unidade: s.uni.toUpperCase(), medico: s.med, ano: Number(s.mes.slice(0, 4)), mes: Number(s.mes.slice(5, 7)), periodos: per });
-    const nome = s.med.replace(/\s+/g, "_") + "_" + s.uni.toUpperCase().replace(/\s+/g, "_") + "_" + E.MESES[Number(s.mes.slice(5, 7)) - 1] + "_" + s.mes.slice(0, 4) + ".xlsx";
-    const blob = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a"); link.href = url; link.download = nome; link.style.display = "none";
-    document.body.appendChild(link); link.click(); link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    msg.textContent = "Planilha baixada: " + nome;
-  } catch (e) { msg.textContent = e && e.code === "declined" ? "Download cancelado." : "Não consegui preparar a planilha. Tente de novo."; }
-});
-
-// ---------- exemplo ----------
-const EX = [
-  ["2026-09-04", "Semana Matutino", [57158891, 57169281, 57025565, 57173178, 57174905, 57174820, 57173182, 57175799, 57174811, 57176160, 57178735, 57178134, 57177259]],
-  ["2026-09-04", "Semana Vespertino", ["57187145E", 57180806, 57183592, 57025565, 57184218]],
-  ["2026-09-17", "Semana Matutino", [57452610, 57453760, 57454646, 57452724, 57452248, 57452730, 57457387, 57458876, 57459457, 57457095, 57460053]],
-  ["2026-09-18", "Semana Matutino", [57465291, 57372725]],
-  ["2026-09-18", "Intraoperatório", [57361989]],
-  ["2026-09-18", "Semana Vespertino", ["57493525E", 57451100, 57322692]],
-  ["2026-09-28", "Semana Vespertino", [57684070]],
-];
-$("#btn-exemplo").addEventListener("click", () => {
-  S.plantoes = S.plantoes.filter((p) => !String(p.id).startsWith("ex-"));
-  EX.forEach((e, i) => {
-    const ats = e[2].map((x) => ({ data: e[0], tipoPeriodo: e[1], atend: String(x).replace("E", ""), tipoExame: String(x).endsWith("E") ? E.TIPO_ESTRESSE : E.TIPO_ECO }));
-    const pond = ats.reduce((s, a) => s + (a.tipoExame === E.TIPO_ESTRESSE ? 2 : 1), 0);
-    S.plantoes.push({ id: "ex-" + i, medico: "TULIO MARCOS COIMBRA", unidade: "Morumbi", data: e[0], periodo: e[1], qtdInformada: e[1] === INTRA ? null : pond, obs: "", atendimentos: ats });
-  });
-  S.sel = { med: "TULIO MARCOS COIMBRA", mes: "2026-09", uni: "Morumbi" }; persist(); renderMes(); window.scrollTo({ top: 0 }); toast("Mês de exemplo carregado.");
-});
-$("#btn-limpar").addEventListener("click", () => {
-  const b = $("#btn-limpar");
-  if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Toque de novo para apagar tudo"; setTimeout(() => { b.dataset.sure = ""; b.textContent = "Apagar tudo"; }, 3500); return; }
-  S.plantoes = []; S.sel = null; persist(); b.dataset.sure = ""; b.textContent = "Apagar tudo"; renderMes(); toast("Tudo apagado.");
-});
-
-// ---------- abas ----------
-function showTab(n) {
-  tab = n;
-  $("#tab-novo").hidden = n !== "novo"; $("#tab-mes").hidden = n !== "mes";
-  $("#t-novo").setAttribute("aria-selected", String(n === "novo")); $("#t-mes").setAttribute("aria-selected", String(n === "mes"));
-  $("#topnav").hidden = !(n === "novo" && step >= 1 && step <= 3);
-  if (n === "mes") renderMes();
-  window.scrollTo({ top: 0 });
-}
-$("#t-novo").addEventListener("click", () => showTab("novo"));
-$("#t-mes").addEventListener("click", () => showTab("mes"));
-
-// ---------- início ----------
-let visto = false; try { visto = !!localStorage.getItem(LS + ".visto") || S.plantoes.length > 0; } catch (e) {}
-setStep(visto ? 1 : 0); renderFotos(); renderExames(); renderResumo();
-
-})();
-</script>
+  <dialog id="confirmDialog" class="modal confirm-modal"><div class="modal-head"><h2>Excluir lançamento?</h2><button type="button" class="close-btn" data-close="confirmDialog" aria-label="Fechar">×</button></div><p>Essa ação não pode ser desfeita.</p><div class="modal-actions"><button class="btn btn-outline" data-close="confirmDialog">Cancelar</button><button class="btn btn-danger" id="confirmDeleteBtn">Excluir</button></div></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <footer>EcoPlantão · Prévia para teste · Os dados ficam neste navegador</footer>
+  <script src="app.js"></script>
 </body>
 </html>

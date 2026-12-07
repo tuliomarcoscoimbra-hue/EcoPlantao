@@ -1,0 +1,25 @@
+# EcoPlantão — prévia local
+
+Esta prévia permite experimentar o fluxo de hospitais, regras, lançamentos e relatórios no navegador. Ela não tem conta/login real nem sincronização.
+
+## Publicar no GitHub Pages para testar
+
+1. Baixe e descompacte `EcoPlantao-previa-GitHub.zip`.
+2. No repositório `EcoPlantao`, use **Add file → Upload files**.
+3. Envie a pasta `preview` que veio dentro do ZIP. Os arquivos devem ficar em `preview/index.html`, `preview/styles.css` e `preview/app.js`; assim a versão atual na raiz permanece intacta.
+4. Faça o commit e aguarde o GitHub Pages atualizar. A prévia ficará em `https://SEU-USUARIO.github.io/EcoPlantao/preview/`.
+
+## O que testar
+
+- Cadastros de São Luiz Itaim e São Luiz Morumbi já aparecem como exemplos, com os valores informados.
+- Edite o peso de cada exame; ele pode variar por hospital.
+- Cadastre lançamentos de eco, BIP/sobreaviso e intraoperatório.
+- Para o modelo por período, exames no mesmo dia e com o mesmo turno são agrupados.
+- A aba Relatórios mostra valores por dia e pelo mês e permite baixar CSV.
+- A cópia de segurança exporta/importa os dados desta prévia em JSON.
+
+## Limites desta prévia
+
+Os registros ficam no armazenamento local deste navegador. Eles não acompanham o usuário entre iPhone e Mac, e não há recuperação de senha, autenticação nem banco remoto. Os hospitais de exemplo podem ser editados ou excluídos. Não usar informações reais de pacientes nesta versão.
+
+Para a versão com conta real, será necessário conectar o app a um serviço de autenticação e banco de dados e configurar controles de acesso antes de armazenar informações identificáveis.
