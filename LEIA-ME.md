@@ -14,13 +14,13 @@ Esta prévia permite experimentar o fluxo de hospitais, regras, lançamentos e r
 - A prévia começa sem hospitais cadastrados. Crie cada hospital e configure suas regras.
 - Para cada turno, adicione vários cartões de exame, um por paciente. Atendimento e nome ficam lado a lado.
 - Sem marcar “Exame especial”, o tipo é transtorácico. Ao marcar, selecione estresse, transesofágico ou strain.
-- Edite o peso de cada tipo; ele pode variar por hospital. BIP/sobreaviso e intraoperatório são lançamentos à parte.
+- Edite o peso de cada tipo; ele pode variar por hospital. BIP/sobreaviso e intraoperatório são lançamentos à parte. No BIP, registre também atendimento e nome do paciente.
 - Para o modelo por período, exames no mesmo dia e com o mesmo turno são agrupados.
-- A aba Relatórios mostra valores por dia e pelo mês e permite baixar CSV.
+- A aba Relatórios mostra valores por dia e pelo mês e exporta um arquivo Excel `.xlsx` com abas de demonstrativo e produção, seguindo a organização da planilha do Morumbi.
 - A cópia de segurança exporta/importa os dados desta prévia em JSON.
 
 ## Limites desta prévia
 
-Os registros ficam no armazenamento local deste navegador. Eles não acompanham o usuário entre iPhone e Mac, e não há recuperação de senha, autenticação nem banco remoto. Os hospitais de exemplo podem ser editados ou excluídos. Não usar informações reais de pacientes nesta versão.
+Os registros ficam no armazenamento local deste navegador. Eles não acompanham o usuário entre iPhone e Mac, e não há recuperação de senha, autenticação nem banco remoto. A geração do Excel usa ExcelJS pelo CDN, então precisa de internet. Não use informações reais de pacientes nesta versão.
 
 Para a versão com conta real, será necessário conectar o app a um serviço de autenticação e banco de dados e configurar controles de acesso antes de armazenar informações identificáveis.

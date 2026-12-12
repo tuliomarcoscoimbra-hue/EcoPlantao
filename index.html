@@ -48,8 +48,12 @@
           <label>Tipo de lançamento<select id="entryKind"><option value="exam">Ecocardiogramas</option><option value="bip">BIP / sobreaviso</option><option value="intraop">Intraoperatório</option></select></label>
           <label>Data<input id="entryDate" type="date" required></label>
           <label class="exam-only">Período / turno<input id="periodName" type="text" placeholder="Ex.: 13h às 17h"></label>
-          <label class="separate-only" hidden>Descrição (opcional)<input id="entryDescription" type="text" placeholder="Ex.: chamado noturno"></label>
-          <label class="separate-only" hidden>Quantidade<input id="entryQuantity" type="number" min="1" step="1" value="1"></label>
+          <label class="intraop-only" hidden>Descrição (opcional)<input id="entryDescription" type="text" placeholder="Ex.: cirurgia"></label>
+          <label class="intraop-only" hidden>Quantidade<input id="entryQuantity" type="number" min="1" step="1" value="1"></label>
+        </div>
+        <div class="form-grid bip-only bip-patient-fields" id="bipPatientFields" hidden>
+          <label>Atendimento<input id="bipAttendance" type="text" inputmode="numeric" autocomplete="off" placeholder="Número do atendimento"></label>
+          <label>Nome do paciente<input id="bipPatientName" type="text" autocomplete="off" placeholder="Nome do paciente"></label>
         </div>
         <div class="exam-only" id="examBatch">
           <div class="batch-heading"><div><b>Exames deste período</b><small>Um cartão para cada paciente</small></div><button class="btn btn-outline btn-small" type="button" id="addExamRow">＋ Adicionar exame</button></div>
@@ -66,7 +70,7 @@
 
     <section id="view-reports" class="view" hidden>
       <div class="card report-card">
-        <div class="section-title"><div><p class="eyebrow">RESUMO FINANCEIRO</p><h2>Relatório mensal</h2></div><button class="btn btn-outline btn-small" id="csvBtn">Baixar CSV</button></div>
+        <div class="section-title"><div><p class="eyebrow">RESUMO FINANCEIRO</p><h2>Relatório mensal</h2></div><button class="btn btn-outline btn-small" id="xlsxBtn">Exportar Excel (.xlsx)</button></div>
         <div class="form-grid report-filters"><label>Hospital<select id="reportHospital"></select></label><label>Mês<input type="month" id="reportMonth"></label></div>
         <div class="report-total"><span>Total estimado no mês</span><strong id="reportTotal">R$ 0,00</strong></div>
         <div class="table-wrap"><table><thead><tr><th>Dia</th><th>Exames</th><th>Equivalentes</th><th>BIP</th><th>Intraop</th><th>Valor estimado</th></tr></thead><tbody id="reportRows"></tbody></table></div>
@@ -103,6 +107,7 @@
   <dialog id="confirmDialog" class="modal confirm-modal"><div class="modal-head"><h2>Excluir lançamento?</h2><button type="button" class="close-btn" data-close="confirmDialog" aria-label="Fechar">×</button></div><p>Essa ação não pode ser desfeita.</p><div class="modal-actions"><button class="btn btn-outline" data-close="confirmDialog">Cancelar</button><button class="btn btn-danger" id="confirmDeleteBtn">Excluir</button></div></dialog>
   <div id="toast" role="status" aria-live="polite"></div>
   <footer>EcoPlantão · Prévia para teste · Os dados ficam neste navegador</footer>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js" crossorigin="anonymous"></script>
   <script src="app.js"></script>
 </body>
 </html>

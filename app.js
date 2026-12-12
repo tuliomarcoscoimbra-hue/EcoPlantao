@@ -122,10 +122,12 @@
   }
   function updateExamRowNotes() { document.querySelectorAll(".exam-row-card").forEach(updateOneExamRow); }
   function updateEntryKind() {
-    const isExam = $("entryKind").value === "exam";
+    const kind = $("entryKind").value;
+    const isExam = kind === "exam";
     document.querySelectorAll(".exam-only").forEach((el) => el.hidden = !isExam);
-    document.querySelectorAll(".separate-only").forEach((el) => el.hidden = isExam);
-    $("entryHint").textContent = isExam ? "Sem marcar “Especial”, o exame será registrado como transtorácico. Exames do mesmo período e turno são agrupados." : $("entryKind").value === "bip" ? `BIP é lançado à parte: ${money(selectedHospital()?.bipValue || 0)} por acionamento.` : `Intraoperatório é lançado à parte: ${money(selectedHospital()?.intraopValue || 0)} por exame.`;
+    document.querySelectorAll(".bip-only").forEach((el) => el.hidden = kind !== "bip");
+    document.querySelectorAll(".intraop-only").forEach((el) => el.hidden = kind !== "intraop");
+    $("entryHint").textContent = isExam ? "Sem marcar “Especial”, o exame será registrado como transtorácico. Exames do mesmo período e turno são agrupados." : kind === "bip" ? `Informe o atendimento e o paciente do acionamento. BIP é lançado à parte: ${money(selectedHospital()?.bipValue || 0)} por acionamento.` : `Intraoperatório é lançado à parte: ${money(selectedHospital()?.intraopValue || 0)} por exame.`;
   }
   function renderProduction() {
     renderHospitalOptions();
@@ -144,12 +146,12 @@
     if (!entries.length) { $("entryList").innerHTML = `<div class="empty-state">Nenhum lançamento neste mês. Adicione o primeiro acima.</div>`; return; }
     $("entryList").innerHTML = entries.map((e) => {
       const chipClass = e.kind === "bip" ? "bip" : e.kind === "intraop" ? "intraop" : "";
-      const person = e.kind === "exam" ? (e.patientName || "Paciente não informado") : (e.description || (e.kind === "bip" ? "Acionamento de sobreaviso" : "Exame intraoperatório"));
+      const person = e.kind === "exam" || e.kind === "bip" ? (e.patientName || "Paciente não informado") : (e.description || "Exame intraoperatório");
       let detail = "";
       if (e.kind === "exam") detail = `${typeLabel(e.examType)} · ${weightFor(h, e.examType)} eq. · ${esc(e.period || "Período único")}`;
       else detail = `Quantidade: ${Number(e.quantity || 1)} · ${e.kind === "bip" ? money(h.bipValue) : money(h.intraopValue)} por unidade`;
       const value = e.kind === "bip" ? money(h.bipValue * Number(e.quantity || 1)) : e.kind === "intraop" ? money(h.intraopValue * Number(e.quantity || 1)) : (h.mode === "exam" ? money(h.examRates?.[e.examType] || 0) : "Incluído no cálculo do período");
-      return `<div class="entry-row"><div class="entry-date">${dateLabel(e.date)}</div><div class="entry-person"><strong>${esc(person)}</strong><small>${e.kind === "exam" ? `Atend. ${esc(e.attendance || "—")}` : entryKindLabel(e)}</small></div><div class="entry-detail"><span class="kind-chip ${chipClass}">${esc(entryKindLabel(e))}</span></div><div class="entry-detail"><small>${detail}</small></div><div class="entry-value">${value}</div><button class="delete-entry" data-delete="${esc(e.id)}" title="Excluir lançamento" aria-label="Excluir lançamento">×</button></div>`;
+      return `<div class="entry-row"><div class="entry-date">${dateLabel(e.date)}</div><div class="entry-person"><strong>${esc(person)}</strong><small>${e.kind === "exam" || e.kind === "bip" ? `Atend. ${esc(e.attendance || "—")}` : entryKindLabel(e)}</small></div><div class="entry-detail"><span class="kind-chip ${chipClass}">${esc(entryKindLabel(e))}</span></div><div class="entry-detail"><small>${detail}</small></div><div class="entry-value">${value}</div><button class="delete-entry" data-delete="${esc(e.id)}" title="Excluir lançamento" aria-label="Excluir lançamento">×</button></div>`;
     }).join("");
   }
   function renderReport() {
@@ -257,11 +259,16 @@
       }
       const now = Date.now();
       data.entries.push(...prepared.map((r, index) => ({ id: newId(), hospitalId: h.id, kind, date, ...r, period: period || "Período único", createdAt: now + index })));
+    } else if (kind === "bip") {
+      const attendance = $("bipAttendance").value.trim();
+      const patientName = $("bipPatientName").value.trim();
+      if (!attendance || !patientName) { (attendance ? $("bipPatientName") : $("bipAttendance")).focus(); toast("Preencha atendimento e nome do paciente do BIP."); return; }
+      data.entries.push({ id: newId(), hospitalId: h.id, kind, date, attendance, patientName, quantity: 1, createdAt: Date.now() });
     } else {
       const quantity = Math.max(1, Math.floor(parseNumber($("entryQuantity").value || 1)));
       data.entries.push({ id: newId(), hospitalId: h.id, kind, date, quantity, description: $("entryDescription").value.trim(), createdAt: Date.now() });
     }
-    persist(); renderExamRows(); $("entryDescription").value = ""; $("entryQuantity").value = "1";
+    persist(); renderExamRows(); $("entryDescription").value = ""; $("entryQuantity").value = "1"; $("bipAttendance").value = ""; $("bipPatientName").value = "";
     $("monthFilter").value = monthKey(date); $("reportMonth").value = monthKey(date); render(); toast("Lançamento adicionado.");
   }
   function deleteEntry(id) { data.entries = data.entries.filter((e) => e.id !== id); persist(); $("confirmDialog").close(); render(); toast("Lançamento excluído."); }
@@ -290,16 +297,124 @@
     };
     reader.readAsText(file);
   }
-  function downloadCsv() {
+  async function downloadXlsx() {
     const h = getHospital($("reportHospital").value); const month = $("reportMonth").value || monthKey(isoToday);
     if (!h) { toast("Cadastre um hospital para gerar o relatório."); return; }
-    const entries = filteredEntries(h.id, month);
-    const dates = [...new Set(entries.map((e) => e.date))].sort();
-    const lines = [["Data", "Hospital", "Eco transtorácicos/exames", "Equivalentes", "BIP", "Intraoperatórios", "Valor estimado"]];
-    for (const d of dates) { const c = estimate(h, entries.filter((e) => e.date === d)); lines.push([dateLabel(d), h.name, c.exams.length, c.equivalentCount, c.bipCount, c.intraopCount, c.total.toFixed(2).replace(".", ",")]); }
-    const c = estimate(h, entries); lines.push(["TOTAL DO MÊS", h.name, c.exams.length, c.equivalentCount, c.bipCount, c.intraopCount, c.total.toFixed(2).replace(".", ",")]);
-    const csv = "\uFEFF" + lines.map((r) => r.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(";")).join("\r\n");
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = `ecoplantao-${h.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}-${month}.csv`; a.click(); URL.revokeObjectURL(a.href);
+    if (!window.ExcelJS) { toast("A biblioteca do Excel não carregou. Verifique sua conexão e tente novamente."); return; }
+    const entries = filteredEntries(h.id, month).sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt);
+    const totals = estimate(h, entries);
+    const doctor = "TULIO MARCOS COIMBRA";
+    const workbook = new ExcelJS.Workbook();
+    workbook.creator = doctor;
+    workbook.subject = `Produção de ecocardiogramas — ${h.name}`;
+    workbook.title = `Produção ${h.name} ${month}`;
+    workbook.created = new Date();
+    workbook.calcProperties.fullCalcOnLoad = true;
+
+    const navy = "173F52", blue = "5E9FD0", pale = "E7F1F7", teal = "237A73", white = "FFFFFF", ink = "223C4A", line = "B8CBD5";
+    const border = { top: { style: "thin", color: { argb: line } }, left: { style: "thin", color: { argb: line } }, bottom: { style: "thin", color: { argb: line } }, right: { style: "thin", color: { argb: line } } };
+    const moneyFormat = '"R$" #,##0.00';
+    const monthNames = ["JANEIRO", "FEVEREIRO", "MARÇO", "ABRIL", "MAIO", "JUNHO", "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO"];
+    const [year, monthNumber] = month.split("-").map(Number);
+    const monthLabel = monthNames[(monthNumber || 1) - 1] + "/" + year;
+    const dateValue = (iso) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d, 12, 0, 0); };
+    const formulaCell = (formula, result) => ({ formula, result: roundMoney(result) });
+
+    const production = workbook.addWorksheet("PRODUÇÃO", { views: [{ state: "frozen", ySplit: 1 }] });
+    production.columns = [
+      { key: "date", width: 13 }, { key: "attendance", width: 16 }, { key: "patient", width: 29 },
+      { key: "period", width: 21 }, { key: "unit", width: 23 }, { key: "doctor", width: 27 },
+      { key: "exam", width: 31 }, { key: "quantity", width: 18 }, { key: "amount", width: 18 }
+    ];
+    const headers = ["DATA", "ATENDIMENTO", "PACIENTE", "TIPO PERÍODO", "UNIDADE", "MÉDICO", "TIPO DE EXAME", "QUANTIDADE EXAME", "VALOR BRUTO"];
+    production.addRow(headers);
+    production.getRow(1).height = 32;
+    production.getRow(1).eachCell((cell) => { cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: blue } }; cell.font = { bold: true, color: { argb: white }, name: "Arial", size: 10 }; cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true }; cell.border = border; });
+
+    const examGroups = new Map();
+    for (const e of entries.filter((x) => x.kind === "exam")) {
+      const key = `${e.date}|${e.period || "Período único"}`;
+      if (!examGroups.has(key)) examGroups.set(key, []);
+      examGroups.get(key).push(e);
+    }
+    const sortedGroups = [...examGroups.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+    for (const [, group] of sortedGroups) {
+      const groupCalc = estimate(h, group);
+      const groupValue = h.mode === "period" ? groupCalc.examValue : group.reduce((sum, e) => sum + Number(h.examRates?.[e.examType] || 0), 0);
+      const weighted = group.reduce((sum, e) => sum + weightFor(h, e.examType), 0);
+      let first = true;
+      for (const e of group) {
+        const repetitions = Math.max(1, Math.floor(weightFor(h, e.examType)));
+        for (let i = 0; i < repetitions; i++) {
+          const row = production.addRow([dateValue(e.date), e.attendance || "", e.patientName || "", e.period || "Período único", h.name.toUpperCase(), doctor, typeLabel(e.examType).toUpperCase(), first ? weighted : null, first ? roundMoney(groupValue) : null]);
+          row.eachCell((cell) => { cell.font = { name: "Arial", size: 10, color: { argb: ink } }; cell.border = border; cell.alignment = { vertical: "middle", wrapText: true }; });
+          row.getCell(1).numFmt = "dd/mm/yyyy";
+          row.getCell(8).alignment = { horizontal: "center", vertical: "middle" };
+          row.getCell(9).numFmt = moneyFormat;
+          if (e.examType !== "normal") row.eachCell((cell) => { cell.font = { name: "Arial", size: 10, bold: true, color: { argb: ink } }; });
+          first = false;
+        }
+      }
+    }
+    for (const e of entries.filter((x) => x.kind === "bip" || x.kind === "intraop")) {
+      const qty = Number(e.quantity || 1);
+      const label = e.kind === "bip" ? "BIP / SOBREAVISO" : "INTRAOPERATÓRIO";
+      const patient = e.kind === "bip" ? e.patientName || "" : e.description || "";
+      const amount = (e.kind === "bip" ? Number(h.bipValue || 0) : Number(h.intraopValue || 0)) * qty;
+      const row = production.addRow([dateValue(e.date), e.attendance || "", patient, "", h.name.toUpperCase(), doctor, label, qty, roundMoney(amount)]);
+      row.eachCell((cell) => { cell.font = { name: "Arial", size: 10, color: { argb: ink } }; cell.border = border; cell.alignment = { vertical: "middle", wrapText: true }; });
+      row.getCell(1).numFmt = "dd/mm/yyyy"; row.getCell(8).alignment = { horizontal: "center", vertical: "middle" }; row.getCell(9).numFmt = moneyFormat;
+    }
+    if (production.rowCount === 1) {
+      const emptyRow = production.addRow([null, null, "Sem produção registrada neste mês", null, h.name.toUpperCase(), doctor, null, 0, 0]);
+      emptyRow.eachCell((cell) => { cell.font = { name: "Arial", size: 10, italic: true, color: { argb: ink } }; cell.border = border; });
+    }
+    const lastDetail = production.rowCount;
+    const totalRowNo = lastDetail + 2;
+    const totalRow = production.getRow(totalRowNo);
+    totalRow.getCell(8).value = "VALOR TOTAL";
+    totalRow.getCell(9).value = formulaCell(`SUM(I2:I${lastDetail})`, totals.total);
+    totalRow.getCell(8).font = totalRow.getCell(9).font = { name: "Arial", size: 10, bold: true, color: { argb: white } };
+    totalRow.getCell(8).fill = totalRow.getCell(9).fill = { type: "pattern", pattern: "solid", fgColor: { argb: navy } };
+    totalRow.getCell(8).border = totalRow.getCell(9).border = border;
+    totalRow.getCell(9).numFmt = moneyFormat;
+    production.autoFilter = { from: "A1", to: `I${lastDetail}` };
+
+    const summary = workbook.addWorksheet("CIBAN");
+    summary.columns = [{ width: 5 }, { width: 37 }, { width: 18 }, { width: 17 }, { width: 16 }, { width: 16 }, { width: 16 }, { width: 20 }];
+    const mergeTitle = (row, text, size, color = navy) => {
+      summary.mergeCells(`B${row}:H${row}`); const cell = summary.getCell(`B${row}`); cell.value = text; cell.font = { name: "Arial", size, bold: true, color: { argb: white } }; cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: color } }; cell.alignment = { horizontal: "center", vertical: "middle" };
+      for (let col = 2; col <= 8; col++) summary.getCell(row, col).border = border;
+    };
+    mergeTitle(1, "CIBAN", 12);
+    mergeTitle(2, h.name.toUpperCase(), 13, blue);
+    mergeTitle(3, "DEMONSTRATIVO DE REPASSES - HONORÁRIOS MÉDICOS", 11, navy);
+    summary.getRow(1).height = 24; summary.getRow(2).height = 27; summary.getRow(3).height = 24;
+    summary.getCell("B5").value = "MÊS DE REFERÊNCIA"; summary.getCell("D5").value = monthLabel; summary.getCell("G5").value = "DATA DE PAGAMENTO";
+    summary.getCell("B6").value = "MÉDICO"; summary.getCell("D6").value = doctor;
+    ["B5", "G5", "B6"].forEach((a) => { summary.getCell(a).font = { name: "Arial", size: 10, bold: true, color: { argb: navy } }; });
+    ["D5", "D6"].forEach((a) => { summary.getCell(a).font = { name: "Arial", size: 10, color: { argb: ink } }; });
+    mergeTitle(8, "DEMONSTRATIVO DE PAGAMENTO / PRODUÇÃO", 10, blue);
+    summary.getCell("B9").value = "DESCRIÇÃO"; summary.getCell("H9").value = "VALOR";
+    for (let col = 2; col <= 8; col++) { const cell = summary.getCell(9, col); cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: pale } }; cell.font = { name: "Arial", size: 10, bold: true, color: { argb: navy } }; cell.border = border; }
+    const bipTotal = totals.bipValue, intraopTotal = totals.intraopValue, examsTotal = roundMoney(totals.examValue);
+    const bipFormula = `SUMIF('PRODUÇÃO'!G2:G${lastDetail},"BIP / SOBREAVISO",'PRODUÇÃO'!I2:I${lastDetail})`;
+    const intraopFormula = `SUMIF('PRODUÇÃO'!G2:G${lastDetail},"INTRAOPERATÓRIO",'PRODUÇÃO'!I2:I${lastDetail})`;
+    const rows = [
+      [10, "VALOR TOTAL DE EXAMES / PERÍODOS", `H${10}`, formulaCell(`SUM('PRODUÇÃO'!I2:I${lastDetail})-${bipFormula}-${intraopFormula}`, examsTotal)],
+      [11, "BIP / SOBREAVISO", `H${11}`, formulaCell(bipFormula, bipTotal)],
+      [12, "INTRAOPERATÓRIOS", `H${12}`, formulaCell(intraopFormula, intraopTotal)],
+      [14, "VALOR ESTIMADO A RECEBER", `H${14}`, formulaCell(`SUM('PRODUÇÃO'!I2:I${lastDetail})`, totals.total)]
+    ];
+    for (const [rowNum, label, address, value] of rows) {
+      summary.mergeCells(`B${rowNum}:F${rowNum}`); summary.getCell(`B${rowNum}`).value = label; summary.getCell(address).value = value;
+      for (let col = 2; col <= 8; col++) { const cell = summary.getCell(rowNum, col); cell.border = border; cell.font = { name: "Arial", size: 10, bold: rowNum === 14, color: { argb: rowNum === 14 ? white : ink } }; if (rowNum === 14) cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: teal } }; }
+      summary.getCell(address).numFmt = moneyFormat; summary.getCell(address).alignment = { horizontal: "right" };
+    }
+    const buffer = await workbook.xlsx.writeBuffer();
+    const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = `ecoplantao-${h.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}-${month}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast("Planilha Excel gerada.");
   }
 
   document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
@@ -325,7 +440,7 @@
   document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => $(b.dataset.close).close()));
   $("exportBtn").addEventListener("click", exportBackup);
   $("importFile").addEventListener("change", (e) => { if (e.target.files?.[0]) importBackup(e.target.files[0]); });
-  $("csvBtn").addEventListener("click", downloadCsv);
+  $("xlsxBtn").addEventListener("click", downloadXlsx);
 
   $("entryDate").value = isoToday; $("monthFilter").value = monthKey(isoToday); $("reportMonth").value = monthKey(isoToday); renderExamRows();
   render();
