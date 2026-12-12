@@ -23,20 +23,20 @@
   function esc(s) { return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
   function parseNumber(v) { const n = Number(String(v ?? "").replace(",", ".")); return Number.isFinite(n) && n >= 0 ? n : 0; }
   function initialState() {
-    return {
-      version: 1,
-      hospitals: [
-        { id: "demo-itaim", name: "São Luiz Itaim", mode: "period", threshold: 11, baseValue: 1170.21, extraValue: 106.40, preciseBase: null, preciseExtra: null, weights: { normal: 1, stress: 2, transesophageal: 2, strain: 2 }, examRates: { normal: 0, stress: 0, transesophageal: 0, strain: 0 }, bipValue: 350, intraopValue: 1170.21, template: true },
-        { id: "demo-morumbi", name: "São Luiz Morumbi", mode: "period", threshold: 10, baseValue: 1100 / 0.95, extraValue: 100 / 0.95, preciseBase: 1100 / 0.95, preciseExtra: 100 / 0.95, weights: { normal: 1, stress: 2, transesophageal: 2, strain: 2 }, examRates: { normal: 0, stress: 0, transesophageal: 0, strain: 0 }, bipValue: 315.79, intraopValue: 1157.89, template: true }
-      ], entries: []
-    };
+    return { version: 1, hospitals: [], entries: [] };
   }
   function loadState() {
     try {
       const raw = localStorage.getItem(KEY);
       if (!raw) return initialState();
       const v = JSON.parse(raw);
-      if (v?.version === 1 && Array.isArray(v.hospitals) && Array.isArray(v.entries)) return v;
+      if (v?.version === 1 && Array.isArray(v.hospitals) && Array.isArray(v.entries)) {
+        const kept = v.hospitals.filter((h) => !h.template);
+        const ids = new Set(kept.map((h) => h.id));
+        const migrated = { ...v, hospitals: kept, entries: v.entries.filter((e) => ids.has(e.hospitalId)) };
+        if (kept.length !== v.hospitals.length) localStorage.setItem(KEY, JSON.stringify(migrated));
+        return migrated;
+      }
     } catch (e) { console.warn("Não foi possível ler os dados locais.", e); }
     return initialState();
   }
@@ -48,7 +48,7 @@
   function selectedHospital() { return getHospital($("hospitalFilter").value) || data.hospitals[0]; }
   function selectedMonth() { return $("monthFilter").value || monthKey(isoToday); }
   function filteredEntries(hId, month) { return data.entries.filter((e) => e.hospitalId === hId && monthKey(e.date) === month); }
-  function weightFor(h, type) { return Number(h?.weights?.[type] ?? 1); }
+  function weightFor(h, type) { return Number(h?.weights?.[type] ?? (type === "normal" ? 1 : 2)); }
   function estimate(h, entries) {
     const exams = entries.filter((e) => e.kind === "exam");
     const extras = entries.filter((e) => e.kind === "bip" || e.kind === "intraop");
@@ -98,15 +98,34 @@
   }
   function renderExamTypes() {
     const h = selectedHospital();
-    $("examType").innerHTML = TYPES.map((t) => `<option value="${t.id}">${t.label} · ${weightFor(h, t.id)} eq.</option>`).join("");
     $("modelNote").textContent = h ? (h.mode === "period" ? `Pagamento por período · base de ${h.threshold} equivalentes: ${money(h.baseValue)} · + ${money(h.extraValue)} por equivalente adicional.` : "Pagamento por exame · valores por categoria configurados neste hospital.") : "Cadastre um hospital para começar.";
+    updateExamRowNotes();
     updateEntryKind();
   }
+  function appendExamRow(values = {}) {
+    const row = document.createElement("article");
+    row.className = "exam-row-card";
+    row.innerHTML = `<div class="exam-row-head"><b class="row-number"></b><button type="button" class="remove-exam-row" aria-label="Remover exame">Remover</button></div><div class="patient-fields"><label>Atendimento<input class="row-attendance" type="text" inputmode="numeric" autocomplete="off" placeholder="Número do atendimento" value="${esc(values.attendance || "")}"></label><label>Nome do paciente<input class="row-patient" type="text" autocomplete="off" placeholder="Nome do paciente" value="${esc(values.patientName || "")}"></label></div><div class="exam-kind-row"><label class="special-check"><input class="row-special" type="checkbox" ${values.examType && values.examType !== "normal" ? "checked" : ""}> Exame especial</label><select class="special-type" ${values.examType && values.examType !== "normal" ? "" : "hidden"}>${TYPES.filter((t) => t.id !== "normal").map((t) => `<option value="${t.id}" ${values.examType === t.id ? "selected" : ""}>${t.label}</option>`).join("")}</select><span class="exam-row-note"></span></div>`;
+    $("examRows").appendChild(row);
+    updateExamRowNumbers();
+    updateOneExamRow(row);
+  }
+  function renderExamRows() { $("examRows").innerHTML = ""; appendExamRow(); }
+  function updateExamRowNumbers() { document.querySelectorAll(".exam-row-card").forEach((row, i) => { row.querySelector(".row-number").textContent = `EXAME ${String(i + 1).padStart(2, "0")}`; row.querySelector(".remove-exam-row").hidden = document.querySelectorAll(".exam-row-card").length === 1; }); }
+  function updateOneExamRow(row) {
+    const isSpecial = row.querySelector(".row-special").checked;
+    const select = row.querySelector(".special-type");
+    select.hidden = !isSpecial;
+    const type = isSpecial ? select.value : "normal";
+    const h = selectedHospital();
+    row.querySelector(".exam-row-note").textContent = `${isSpecial ? typeLabel(type) : "Ecocardiograma transtorácico"} · ${weightFor(h, type)} ${weightFor(h, type) === 1 ? "equivalente" : "equivalentes"}`;
+  }
+  function updateExamRowNotes() { document.querySelectorAll(".exam-row-card").forEach(updateOneExamRow); }
   function updateEntryKind() {
     const isExam = $("entryKind").value === "exam";
     document.querySelectorAll(".exam-only").forEach((el) => el.hidden = !isExam);
     document.querySelectorAll(".separate-only").forEach((el) => el.hidden = isExam);
-    $("entryHint").textContent = isExam ? "Exames do mesmo período e turno são agrupados no cálculo." : $("entryKind").value === "bip" ? `BIP é lançado à parte: ${money(selectedHospital()?.bipValue || 0)} por acionamento.` : `Intraoperatório é lançado à parte: ${money(selectedHospital()?.intraopValue || 0)} por exame.`;
+    $("entryHint").textContent = isExam ? "Sem marcar “Especial”, o exame será registrado como transtorácico. Exames do mesmo período e turno são agrupados." : $("entryKind").value === "bip" ? `BIP é lançado à parte: ${money(selectedHospital()?.bipValue || 0)} por acionamento.` : `Intraoperatório é lançado à parte: ${money(selectedHospital()?.intraopValue || 0)} por exame.`;
   }
   function renderProduction() {
     renderHospitalOptions();
@@ -224,13 +243,25 @@
     const date = $("entryDate").value || isoToday;
     if (kind === "exam") {
       const period = $("periodName").value.trim();
-      const record = { id: newId(), hospitalId: h.id, kind, date, patientName: $("patientName").value.trim(), attendance: $("attendance").value.trim(), examType: $("examType").value || "normal", period: period || "Período único", createdAt: Date.now() };
-      data.entries.push(record);
+      const rows = [...document.querySelectorAll(".exam-row-card")];
+      const prepared = rows.map((row) => ({
+        attendance: row.querySelector(".row-attendance").value.trim(),
+        patientName: row.querySelector(".row-patient").value.trim(),
+        examType: row.querySelector(".row-special").checked ? row.querySelector(".special-type").value : "normal"
+      }));
+      const missing = prepared.findIndex((r) => !r.attendance || !r.patientName);
+      if (missing >= 0) {
+        const row = rows[missing];
+        (row.querySelector(".row-attendance").value.trim() ? row.querySelector(".row-patient") : row.querySelector(".row-attendance")).focus();
+        toast(`Preencha atendimento e nome do exame ${missing + 1}.`); return;
+      }
+      const now = Date.now();
+      data.entries.push(...prepared.map((r, index) => ({ id: newId(), hospitalId: h.id, kind, date, ...r, period: period || "Período único", createdAt: now + index })));
     } else {
       const quantity = Math.max(1, Math.floor(parseNumber($("entryQuantity").value || 1)));
       data.entries.push({ id: newId(), hospitalId: h.id, kind, date, quantity, description: $("entryDescription").value.trim(), createdAt: Date.now() });
     }
-    persist(); $("patientName").value = ""; $("attendance").value = ""; $("entryDescription").value = ""; $("entryQuantity").value = "1";
+    persist(); renderExamRows(); $("entryDescription").value = ""; $("entryQuantity").value = "1";
     $("monthFilter").value = monthKey(date); $("reportMonth").value = monthKey(date); render(); toast("Lançamento adicionado.");
   }
   function deleteEntry(id) { data.entries = data.entries.filter((e) => e.id !== id); persist(); $("confirmDialog").close(); render(); toast("Lançamento excluído."); }
@@ -277,6 +308,9 @@
   $("reportHospital").addEventListener("change", renderReport);
   $("reportMonth").addEventListener("change", renderReport);
   $("entryKind").addEventListener("change", updateEntryKind);
+  $("addExamRow").addEventListener("click", () => { appendExamRow(); document.querySelector(".exam-row-card:last-child .row-attendance")?.focus(); });
+  $("examRows").addEventListener("change", (e) => { const row = e.target.closest(".exam-row-card"); if (row && (e.target.matches(".row-special") || e.target.matches(".special-type"))) updateOneExamRow(row); });
+  $("examRows").addEventListener("click", (e) => { const button = e.target.closest(".remove-exam-row"); if (!button) return; button.closest(".exam-row-card").remove(); updateExamRowNumbers(); });
   $("paymentMode").addEventListener("change", updateModeSettings);
   $("addEntryBtn").addEventListener("click", addEntry);
   $("hospitalForm").addEventListener("submit", saveHospital);
@@ -293,6 +327,6 @@
   $("importFile").addEventListener("change", (e) => { if (e.target.files?.[0]) importBackup(e.target.files[0]); });
   $("csvBtn").addEventListener("click", downloadCsv);
 
-  $("entryDate").value = isoToday; $("monthFilter").value = monthKey(isoToday); $("reportMonth").value = monthKey(isoToday);
+  $("entryDate").value = isoToday; $("monthFilter").value = monthKey(isoToday); $("reportMonth").value = monthKey(isoToday); renderExamRows();
   render();
 })();

@@ -44,17 +44,18 @@
 
       <section class="card add-card">
         <div class="section-title"><div><p class="eyebrow">NOVO LANÇAMENTO</p><h2>Adicionar à produção</h2></div><span class="step-chip">1 registro</span></div>
-        <div class="form-grid">
-          <label>Tipo de lançamento<select id="entryKind"><option value="exam">Ecocardiograma</option><option value="bip">BIP / sobreaviso</option><option value="intraop">Intraoperatório</option></select></label>
+        <div class="form-grid form-top">
+          <label>Tipo de lançamento<select id="entryKind"><option value="exam">Ecocardiogramas</option><option value="bip">BIP / sobreaviso</option><option value="intraop">Intraoperatório</option></select></label>
           <label>Data<input id="entryDate" type="date" required></label>
-          <label class="exam-only">Nome do paciente<input id="patientName" type="text" autocomplete="off" placeholder="Nome para seu controle"></label>
-          <label class="exam-only">Atendimento<input id="attendance" type="text" inputmode="numeric" autocomplete="off" placeholder="Número do atendimento"></label>
-          <label class="exam-only">Tipo de exame<select id="examType"></select></label>
           <label class="exam-only">Período / turno<input id="periodName" type="text" placeholder="Ex.: 13h às 17h"></label>
           <label class="separate-only" hidden>Descrição (opcional)<input id="entryDescription" type="text" placeholder="Ex.: chamado noturno"></label>
           <label class="separate-only" hidden>Quantidade<input id="entryQuantity" type="number" min="1" step="1" value="1"></label>
         </div>
-        <div class="form-bottom"><div class="form-hint" id="entryHint">Cada lançamento fica associado ao hospital e ao mês selecionados.</div><button class="btn btn-primary" id="addEntryBtn">Adicionar lançamento</button></div>
+        <div class="exam-only" id="examBatch">
+          <div class="batch-heading"><div><b>Exames deste período</b><small>Um cartão para cada paciente</small></div><button class="btn btn-outline btn-small" type="button" id="addExamRow">＋ Adicionar exame</button></div>
+          <div id="examRows" class="exam-rows"></div>
+        </div>
+        <div class="form-bottom"><div class="form-hint" id="entryHint">Cada lançamento fica associado ao hospital e ao mês selecionados.</div><button class="btn btn-primary" id="addEntryBtn">Adicionar à produção</button></div>
       </section>
 
       <section class="card list-card">

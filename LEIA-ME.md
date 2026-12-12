@@ -11,9 +11,10 @@ Esta prévia permite experimentar o fluxo de hospitais, regras, lançamentos e r
 
 ## O que testar
 
-- Cadastros de São Luiz Itaim e São Luiz Morumbi já aparecem como exemplos, com os valores informados.
-- Edite o peso de cada exame; ele pode variar por hospital.
-- Cadastre lançamentos de eco, BIP/sobreaviso e intraoperatório.
+- A prévia começa sem hospitais cadastrados. Crie cada hospital e configure suas regras.
+- Para cada turno, adicione vários cartões de exame, um por paciente. Atendimento e nome ficam lado a lado.
+- Sem marcar “Exame especial”, o tipo é transtorácico. Ao marcar, selecione estresse, transesofágico ou strain.
+- Edite o peso de cada tipo; ele pode variar por hospital. BIP/sobreaviso e intraoperatório são lançamentos à parte.
 - Para o modelo por período, exames no mesmo dia e com o mesmo turno são agrupados.
 - A aba Relatórios mostra valores por dia e pelo mês e permite baixar CSV.
 - A cópia de segurança exporta/importa os dados desta prévia em JSON.
